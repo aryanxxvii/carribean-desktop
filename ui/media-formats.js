@@ -1,6 +1,19 @@
 const hasAudio = (file, matches) => file?.audioFormats?.some(matches)
   || file?.audio?.some(({ format }) => format && matches(format));
 
+export function audioBadge(format) {
+  if (format.startsWith('Dolby Atmos ·')) return { label: 'Dolby Atmos', mark: 'Dolby Atmos', priority: 5 };
+  if (format.startsWith('DTS')) {
+    const profile = format.replace(/ · DTS:X tagged$/, '');
+    if (profile.includes('DTS:X')) return { label: 'DTS:X', mark: 'DTS:X', priority: 5 };
+    if (/DTS-HD.*(?:MA|Master Audio)/i.test(profile)) return { label: 'DTS-HD Master Audio', mark: 'DTS-HD Master Audio', priority: 4 };
+    if (profile.startsWith('DTS-HD')) return { label: profile, mark: 'DTS', suffix: 'HD', priority: 3 };
+    return { label: profile, mark: 'DTS', priority: 2 };
+  }
+  const label = format.split(' · ')[0];
+  return { label, mark: label, priority: 0 };
+}
+
 export const formatGroups = {
   Resolution: ['8K', '4K', '1440p', '1080p', '720p'].map((label) =>
     [label, label, (file) => file?.resolution === label, label]),
@@ -28,6 +41,6 @@ export const formatMarks = {
   'Dolby Digital Plus': 'dolby-digital-plus.png',
   IMAX: 'imax.png',
   DTS: 'dts.png',
-  'DTS:X': 'dts-x.png',
+  'DTS:X': 'dts-x-transparent.png',
   'DTS-HD Master Audio': 'dts-hd-ma.svg'
 };

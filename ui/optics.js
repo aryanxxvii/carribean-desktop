@@ -79,9 +79,8 @@ export function createGlassOptics() {
   const shapes = new Map();
   const forElement = new WeakMap();
 
-  function measure(element, { inlineSize, blockSize }) {
+  function measure(element, { inlineSize, blockSize }, radius) {
     if (inlineSize < 8 || blockSize < 8) return;
-    const radius = getComputedStyle(element).borderTopLeftRadius;
     const width = Math.round(inlineSize / 4) * 4;
     const height = Math.round(blockSize / 4) * 4;
     const corner = Math.min(width / 2, height / 2, parseFloat(radius) || 0);
@@ -94,28 +93,26 @@ export function createGlassOptics() {
     if (forElement.get(element) !== shape) {
       forElement.set(element, shape);
       if (shape.mask) element.style.setProperty('--glass-reflections', 'url("' + shape.mask + '")');
+      element.style.setProperty('--glass-corner', radius);
     }
-    element.style.setProperty('--glass-corner', radius);
   }
 
-  function refractionFor(element, reflective = false) {
+  function refractionFor(element) {
     const shape = forElement.get(element);
     if (!shape) return '';
-    const variant = reflective ? 'reflectiveFilter' : 'filterUrl';
-    if (shape[variant] !== undefined) return shape[variant];
-    shape.map ??= texture(shape.width, shape.height, shape.corner, true);
-    if (!shape.map) return '';
+    if (shape.filterUrl !== undefined) return shape.filterUrl;
+    const map = texture(shape.width, shape.height, shape.corner, true);
+    if (!map) return '';
     const id = 'glass-refraction-' + defs.children.length;
     const filter = svg('filter', { id, x: '0%', y: '0%', width: '100%', height: '100%', 'color-interpolation-filters': 'sRGB' });
     filter.append(
-      svg('feImage', { href: shape.map, width: '100%', height: '100%', preserveAspectRatio: 'none', result: 'surface' }),
+      svg('feImage', { href: map, width: '100%', height: '100%', preserveAspectRatio: 'none', result: 'surface' }),
       svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'surface', xChannelSelector: 'R', yChannelSelector: 'G',
         scale: displacementScale, result: 'refracted' })
     );
-    if (reflective) filter.append(svg('feBlend', { in: 'refracted', in2: 'SourceGraphic', mode: 'lighten' }));
     defs.append(filter);
-    shape[variant] = 'url(#' + id + ')';
-    return shape[variant];
+    shape.filterUrl = 'url(#' + id + ')';
+    return shape.filterUrl;
   }
   return { measure, refractionFor, padding };
 }

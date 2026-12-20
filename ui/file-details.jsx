@@ -3,25 +3,13 @@ import { ChevronDown } from 'lucide-react';
 import { call, readOnly } from './api';
 import { fileSize } from './components';
 import { FormatMark } from './format-mark';
+import { audioBadge } from './media-formats';
 
 const languages = new Intl.DisplayNames(navigator.languages, { type: 'language' });
 
 function languageOf(code) {
   if (!code || code === 'und') return '';
   try { return languages.of(code); } catch { return code; }
-}
-
-function audioBadge(format) {
-  if (format.startsWith('Dolby Atmos ·')) return { label: 'Dolby Atmos', mark: 'Dolby Atmos', priority: 5 };
-  if (format.startsWith('DTS')) {
-    const profile = format.replace(/ · DTS:X tagged$/, '');
-    if (profile.includes('DTS:X')) return { label: 'DTS:X', mark: 'DTS:X', priority: 5 };
-    if (/DTS-HD.*(?:MA|Master Audio)/i.test(profile)) return { label: 'DTS-HD Master Audio', mark: 'DTS-HD Master Audio', priority: 4 };
-    if (profile.startsWith('DTS-HD')) return { label: profile, mark: 'DTS', suffix: 'HD', priority: 3 };
-    return { label: profile, mark: 'DTS', priority: 2 };
-  }
-  const label = format.split(' · ')[0];
-  return { label, mark: marks[label] ? label : undefined, priority: 0 };
 }
 
 function mediaBadges(file) {

@@ -58,8 +58,6 @@ function artworkPainter() {
   return sample;
 }
 
-const px = (number) => Math.round(number * 100) / 100 + 'px';
-
 export function mountGlass() {
   const optics = createGlassOptics();
   const visibleArt = new Set();
@@ -69,10 +67,11 @@ export function mountGlass() {
   const reduceTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
   const resize = new ResizeObserver((entries) => {
     for (const { target, borderBoxSize } of entries) {
-      if (borderBoxSize[0]) optics.measure(target, borderBoxSize[0]);
+      if (borderBoxSize[0]) surfaceSizes.set(target, borderBoxSize[0]);
     }
     scheduleLight();
   });
+  const surfaceSizes = new Map();
 
   let lightFrame = 0;
   let scrollTimer;
@@ -83,7 +82,8 @@ export function mountGlass() {
       scrollTimer = undefined;
       document.documentElement.classList.remove('glass-scrolling');
       scheduleLight();
-    }, 120);
+      if (motion.size) start();
+    }, 240);
   }
   function scheduleLight() {
     if (!scrollTimer && !lightFrame) lightFrame = requestAnimationFrame(updateLight);
@@ -95,44 +95,8 @@ export function mountGlass() {
     }
     scheduleLight();
   });
-  const projections = new WeakMap();
   const reflections = new WeakMap();
   const sceneSurfaces = new Map();
-  function paintArtwork(surface, source, left, top) {
-    const filter = source && optics.refractionFor(surface, true);
-    if (!filter) {
-      if (projections.has(surface)) {
-        delete surface.dataset.lensArt;
-        projections.delete(surface);
-      }
-      return;
-    }
-    const frame = source.viewport;
-    // The filter receives a padded copy of the picture and its shading.
-    // Browser-composited content and selection overlays never enter the lens.
-    const values = {
-      '--glass-image': 'url(' + JSON.stringify(source.image.currentSrc) + ')',
-      '--glass-refraction': filter,
-      '--glass-padding': px(optics.padding),
-      '--glass-frame-width': px(frame.width),
-      '--glass-frame-height': px(frame.height),
-      '--glass-frame-x': px(frame.left - left),
-      '--glass-frame-y': px(frame.top - top),
-      '--glass-image-width': px(source.width),
-      '--glass-image-height': px(source.height),
-      '--glass-image-x': px(source.centerX - left),
-      '--glass-image-y': px(source.centerY - top),
-      '--glass-image-offset-x': px(source.offsetX),
-      '--glass-image-offset-y': px(source.offsetY),
-      '--glass-scene-opacity': source.opacity.toFixed(3)
-    };
-    const before = projections.get(surface) || {};
-    for (const [name, value] of Object.entries(values)) {
-      if (before[name] !== value) surface.style.setProperty(name, value);
-    }
-    if (!projections.has(surface)) surface.dataset.lensArt = '';
-    projections.set(surface, values);
-  }
 
   function updateLight() {
     lightFrame = 0;
@@ -161,40 +125,35 @@ export function mountGlass() {
     const sidebar = document.querySelector('.sidebar');
     const paints = [];
     for (const surface of glassSurfaces) {
-      const direct = surface.closest(artSource);
-      const inherited = direct && direct !== surface && byNode.get(direct);
-      const ambient = surface.hasAttribute('data-ambient') || sidebar?.contains(surface)
-        || surface.matches('.page-heading .top-search, .discover-bar .top-search');
-      if (!inherited && !ambient) {
-        if (projections.has(surface)) paints.push({ surface });
-        continue;
-      }
+      const hero = surface.closest('.spotlight');
+      const direct = hero && byNode.get(hero);
+      const search = surface.matches('.page-heading .top-search, .discover-bar .top-search');
+      const ambient = surface.hasAttribute('data-ambient') || sidebar?.contains(surface) || search;
+      if (!hero && !ambient) continue;
       const box = surface.getBoundingClientRect();
       if (box.bottom < -15 || box.top > innerHeight + 15 || !box.width || !box.height) continue;
       const centerX = box.left + box.width / 2;
       const centerY = box.top + box.height / 2;
       const detailArt = surface.matches('.film-dialog .dialog-inner') && byNode.get(surface.querySelector('.film-detail-art'));
-      const frame = inherited?.viewport;
-      const overArtwork = frame && centerX >= frame.left && centerX <= frame.right && centerY >= frame.top && centerY <= frame.bottom;
-      const directLight = inherited && sampleArtwork(inherited, centerX, centerY);
-      const reflectedLight = ambient && !directLight && incidentLight(box, detailArt ? [detailArt] : workspaceScenes, sampleArtwork,
-        surface.matches('.page-heading .top-search'));
+      const directLight = direct && sampleArtwork(direct, centerX, centerY);
+      const reflectedLight = ambient && !directLight && incidentLight(box, detailArt ? [detailArt] : workspaceScenes, sampleArtwork, search);
       paints.push({
         surface,
         rgb: directLight?.rgb || reflectedLight?.rgb || neutral,
-        light: directLight ? directLight.intensity * (overArtwork ? 1 : .42) : reflectedLight?.light || 0,
+        light: directLight?.intensity ?? reflectedLight?.light ?? 0,
         x: reflectedLight?.x ?? .5,
-        y: reflectedLight?.y ?? .5,
-        source: overArtwork ? inherited : null,
-        left: centerX - surface.offsetWidth / 2, top: centerY - surface.offsetHeight / 2
+        y: reflectedLight?.y ?? .5
       });
     }
     const effects = reduceTransparency.matches ? [] : [...sceneSurfaces].map(([surface, canvas]) => ({
       surface, canvas, box: surface.getBoundingClientRect()
     }));
-    for (const { surface, rgb, light, x, y, source, left, top } of paints) {
-      paintArtwork(surface, source, left, top);
-      if (!rgb) continue;
+    const measurements = Array.from(surfaceSizes, ([surface, size]) => ({
+      surface, size, radius: getComputedStyle(surface).borderTopLeftRadius
+    }));
+    surfaceSizes.clear();
+    for (const { surface, size, radius } of measurements) optics.measure(surface, size, radius);
+    for (const { surface, rgb, light, x, y } of paints) {
       const values = {
         '--scene-color': 'rgb(' + rgb.join(' ') + ')',
         '--scene-light': light.toFixed(3),
@@ -236,6 +195,7 @@ export function mountGlass() {
         if (!element.isConnected) {
           glassSurfaces.delete(element);
           sceneSurfaces.delete(element);
+          surfaceSizes.delete(element);
           visibleArt.delete(element);
           artObserver.unobserve(element);
           resize.unobserve(element);
@@ -259,7 +219,7 @@ export function mountGlass() {
   let pressed = null;
   let motionFrame = 0;
   let lastTime = 0;
-  const start = () => { if (!motionFrame && !reduceMotion.matches) motionFrame = requestAnimationFrame(tick); };
+  const start = () => { if (!scrollTimer && !motionFrame && !reduceMotion.matches) motionFrame = requestAnimationFrame(tick); };
   const channel = (value) => ({ value, end: value, speed: 0 });
   function getMotion(node) {
     if (!motion.has(node)) {
@@ -278,9 +238,10 @@ export function mountGlass() {
     return true;
   }
   function tick(now) {
+    motionFrame = 0;
+    if (scrollTimer) { lastTime = 0; return; }
     const interval = Math.min(.018, lastTime ? (now - lastTime) / 1000 : .016);
     lastTime = now;
-    motionFrame = 0;
     let moving = false;
     for (const [node, state] of motion) {
       if (!node.isConnected) { motion.delete(node); continue; }
@@ -300,7 +261,7 @@ export function mountGlass() {
     else lastTime = 0;
   }
   function move(event) {
-    if (reduceMotion.matches) return;
+    if (scrollTimer || reduceMotion.matches) return;
     const next = new Set();
     // A text drag can pass over a lens without activating the control.
     let surface = !event.buttons || pressed ? event.target.closest?.('.glass') : null;

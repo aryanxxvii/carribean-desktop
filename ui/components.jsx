@@ -37,8 +37,8 @@ export const shortDescription = (film) => film.imdb === 'tt0816692'
   ? 'With Earth dying, a pilot leads a team through a wormhole in search of a new home for humanity.'
   : film.description;
 
-export function IconButton({ icon: Icon, label, className = '', children, ...props }) {
-  return <button type="button" className={'glass icon-button ' + className} title={label} aria-label={label} {...props}>
+export function IconButton({ icon: Icon, label, className = '', children, glass = true, ...props }) {
+  return <button type="button" className={(glass ? 'glass ' : '') + 'icon-button ' + className} title={label} aria-label={label} {...props}>
     {Icon && <Icon size={18} strokeWidth={1.8} />}{children}
   </button>;
 }
@@ -99,7 +99,7 @@ export function Spotlight({ film: selected, movies, onMove, onSet, onDetails, on
   return <section className="spotlight" data-art-source aria-label="Featured film" aria-busy={pending}>
     <div className="spotlight-images" aria-hidden="true">
       <div key={film.id} className={'spotlight-art' + (slide.artwork.portrait ? ' portrait-art' : '')} data-current="true">
-        {slide.artwork.src && <img className="spotlight-image" crossOrigin={artworkCors(slide.artwork.src)}
+        {slide.artwork.src && <img className="spotlight-image" decoding="async" crossOrigin={artworkCors(slide.artwork.src)}
           src={slide.artwork.src} alt="" data-glass-art />}
       </div>
     </div>
@@ -141,10 +141,10 @@ export function Card({ film, onDetails, onWatched }) {
         <span className="no-poster"><Film size={26} strokeWidth={1.2} /><span>{film.title}</span></span>
         {image && <img key={image} src={image} alt="" loading="lazy" decoding="async" data-glass-art onError={(event) => { event.currentTarget.hidden = true; }} />}
       </button>
-      {film.rating > 0 && <span className="poster-rating glass"><Star size={12} fill="currentColor" />{film.rating.toFixed(1)}</span>}
-      {onWatched ? <IconButton icon={film.watched ? Check : Circle} className='poster-seen watch-toggle'
+      {film.rating > 0 && <span className="poster-rating"><Star size={12} fill="currentColor" />{film.rating.toFixed(1)}</span>}
+      {onWatched ? <IconButton icon={film.watched ? Check : Circle} className="poster-seen watch-toggle" glass={false}
         label={(film.watched ? 'Mark unwatched ' : 'Mark watched ') + film.title} aria-pressed={!!film.watched} onClick={() => onWatched(film)} /> : film.watched &&
-        <span className="poster-seen icon-button glass" title="Watched" role="img" aria-label="Watched"><Check size={14} /></span>}
+        <span className="poster-seen icon-button" title="Watched" role="img" aria-label="Watched"><Check size={14} /></span>}
     </div>
     <button className="movie-name" onClick={() => onDetails(film)} title={film.title}>{film.title}</button>
     <div className="movie-facts">
@@ -207,19 +207,43 @@ export function Shelf({ title, reason, movies, mark, suffix, ...props }) {
   const hasMore = visible < movies.length;
   useEffect(() => {
     const node = track.current;
-    function measure() {
-      const remaining = node.scrollWidth - node.clientWidth - node.scrollLeft;
-      if (node.clientWidth && hasMore && remaining < node.clientWidth * .65) {
-        setVisible((current) => Math.max(current, Math.min(visible + 12, movies.length)));
+    let inView = false;
+    let width = 0;
+    let maxScroll = 0;
+    let addedPage = false;
+    let previousEnds;
+    function updatePosition() {
+      if (!inView || !width) return;
+      const left = node.scrollLeft;
+      const remaining = maxScroll - left;
+      if (hasMore && !addedPage && remaining < width * .65) {
+        addedPage = true;
+        setVisible(Math.min(visible + 12, movies.length));
       }
-      const values = [node.scrollLeft < 3, !hasMore && remaining < 3];
-      setEnds((current) => current[0] === values[0] && current[1] === values[1] ? current : values);
+      const ends = [left < 3, !hasMore && remaining < 3];
+      if (previousEnds?.[0] === ends[0] && previousEnds[1] === ends[1]) return;
+      previousEnds = ends;
+      setEnds((current) => current[0] === ends[0] && current[1] === ends[1] ? current : ends);
+    }
+    function measure() {
+      if (!inView) return;
+      width = node.clientWidth;
+      maxScroll = node.scrollWidth - width;
+      updatePosition();
     }
     const resize = new ResizeObserver(measure);
+    const intersection = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      measure();
+    });
     resize.observe(node);
-    measure();
-    node.addEventListener('scroll', measure, { passive: true });
-    return () => { resize.disconnect(); node.removeEventListener('scroll', measure); };
+    intersection.observe(node);
+    node.addEventListener('scroll', updatePosition, { passive: true });
+    return () => {
+      intersection.disconnect();
+      resize.disconnect();
+      node.removeEventListener('scroll', updatePosition);
+    };
   }, [movies.length, hasMore, visible]);
   function scroll(direction) {
     const trackWidth = track.current.clientWidth;
