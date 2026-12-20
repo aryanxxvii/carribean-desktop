@@ -319,7 +319,9 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
   z-index: -3; pointer-events: none;
   clip-path: inset(17px round var(--glass-corner, 999px));
   opacity: .82;
+  transition: opacity .16s ease;
 }
+.glass-scrolling .glass-window { opacity: 0; }
 .page-heading .top-search::before {
   background:
     radial-gradient(ellipse 68% 125% at var(--scene-x) var(--scene-y),
@@ -348,7 +350,7 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
 .native .library-header { padding-inline: max(144px, var(--gutter)); --search-width: min(380px, calc(100% - 146px)); }
 .native :is(.toolbar, .top-search, .global-actions) { -webkit-app-region: no-drag; }
 
-.workspace { max-width: 1900px; margin: 0 auto; padding: 0 var(--gutter) 51px; animation: workspace-in .33s var(--flow) both; }
+.workspace { max-width: 1900px; margin: 0 auto; padding: 0 var(--gutter) 51px; animation: workspace-in .33s var(--flow); }
 @keyframes workspace-in { from { opacity: .5; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
 .spotlight {
   --spotlight-inset: clamp(18px, 2.15vw, 38px);
@@ -357,7 +359,7 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
   position: relative; overflow: hidden; isolation: isolate; min-height: clamp(280px, 23.1vw, 410px);
   display: flex; align-items: flex-end; padding: var(--spotlight-inset); border-radius: 23px;
   background: #141414; border: 1px solid #ffffff36; box-shadow: 0 17px 38px -22px #000;
-  animation: workspace-in .46s var(--flow) both;
+  animation: workspace-in .46s var(--flow);
 }
 .spotlight-images, .spotlight-art, .spotlight-shade { position: absolute; inset: 0; pointer-events: none; }
 .spotlight-images { z-index: -2; overflow: hidden; background: radial-gradient(ellipse at 77% 27%, #353535, #151515 68%); }
@@ -593,6 +595,12 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
 }
 .format-mark { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 .format-mark img { width: auto; height: 14px; max-width: 91px; object-fit: contain; filter: brightness(0) invert(.95); }
+.format-mark img[alt='DTS:X'], .format-mark img[alt='DTS-HD Master Audio'] { height: 16px; }
+.format-mark img[alt='DTS:X'] { filter: grayscale(1) contrast(1.06) invert(1); mix-blend-mode: screen; }
+.aspect-frame { display: inline-block; flex: none; height: 8px; border: 1px solid currentColor; border-radius: 1.5px; }
+.format-wordmark { display: inline-block; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.resolution-mark { font-size: 1.16em; letter-spacing: -.05em; }
+.hdr-mark { padding: 2px 3px; border: 1px solid #ffffff75; border-radius: 2px; font-size: .82em; letter-spacing: .03em; }
 .format-choices { display: flex; flex-wrap: wrap; gap: 4px; }
 .format-choices .filter-chip { display: inline-flex; align-items: center; padding-inline: 7px; }
 .shelf-title { display: flex; align-items: center; flex-wrap: wrap; gap: .25em .5em; }

@@ -75,8 +75,18 @@ export function mountGlass() {
   });
 
   let lightFrame = 0;
+  let scrollTimer;
+  function deferLightingDuringScroll() {
+    if (!scrollTimer) document.documentElement.classList.add('glass-scrolling');
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrollTimer = undefined;
+      document.documentElement.classList.remove('glass-scrolling');
+      scheduleLight();
+    }, 120);
+  }
   function scheduleLight() {
-    if (!lightFrame) lightFrame = requestAnimationFrame(updateLight);
+    if (!scrollTimer && !lightFrame) lightFrame = requestAnimationFrame(updateLight);
   }
   const artObserver = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -86,6 +96,7 @@ export function mountGlass() {
     scheduleLight();
   });
   const projections = new WeakMap();
+  const reflections = new WeakMap();
   const sceneSurfaces = new Map();
   function paintArtwork(surface, source, left, top) {
     const filter = source && optics.refractionFor(surface, true);
@@ -125,37 +136,28 @@ export function mountGlass() {
 
   function updateLight() {
     lightFrame = 0;
-    let changingSlide = false;
+    if (scrollTimer) return;
     const scenes = [];
-    const fadingScenes = [];
+    const shelfBounds = new Map();
     for (const node of visibleArt) {
       const still = node.classList.contains('spotlight');
-      if (still) {
-        for (const outgoing of node.querySelectorAll('.spotlight-art[data-current="false"] .spotlight-image')) {
-          if (!outgoing.naturalWidth || outgoing.hidden) continue;
-          const opacity = Number(getComputedStyle(outgoing.parentElement).opacity);
-          if (opacity < .005) continue;
-          const scene = artworkProjection(node, outgoing);
-          if (scene) fadingScenes.push({ ...scene, still, opacity });
-          changingSlide = true;
-        }
-      }
       const image = node.querySelector('[data-glass-art]');
       if (!image?.naturalWidth || image.hidden) continue;
       const scene = artworkProjection(node, image);
       if (!scene) continue;
       scene.still = still;
-      scene.opacity = scene.still ? Number(getComputedStyle(image.parentElement).opacity) : 1;
-      const shelf = node.closest('.shelf-track')?.getBoundingClientRect();
+      scene.opacity = 1;
+      const track = node.closest('.shelf-track');
+      if (track && !shelfBounds.has(track)) shelfBounds.set(track, track.getBoundingClientRect());
+      const shelf = shelfBounds.get(track);
       if (shelf) scene.clip = {
         left: Math.max(scene.viewport.left, shelf.left), right: Math.min(scene.viewport.right, shelf.right),
         top: Math.max(scene.viewport.top, shelf.top), bottom: Math.min(scene.viewport.bottom, shelf.bottom)
       };
-      changingSlide ||= scene.opacity < .999;
       scenes.push(scene);
     }
     const byNode = new Map(scenes.map((scene) => [scene.node, scene]));
-    const workspaceScenes = [...fadingScenes, ...scenes].filter((scene) => scene.node.closest('.workspace'));
+    const workspaceScenes = scenes.filter((scene) => scene.node.closest('.workspace'));
     const sidebar = document.querySelector('.sidebar');
     const paints = [];
     for (const surface of glassSurfaces) {
@@ -193,10 +195,17 @@ export function mountGlass() {
     for (const { surface, rgb, light, x, y, source, left, top } of paints) {
       paintArtwork(surface, source, left, top);
       if (!rgb) continue;
-      surface.style.setProperty('--scene-color', 'rgb(' + rgb.join(' ') + ')');
-      surface.style.setProperty('--scene-light', light.toFixed(3));
-      surface.style.setProperty('--scene-x', (x * 100).toFixed(1) + '%');
-      surface.style.setProperty('--scene-y', (y * 100).toFixed(1) + '%');
+      const values = {
+        '--scene-color': 'rgb(' + rgb.join(' ') + ')',
+        '--scene-light': light.toFixed(3),
+        '--scene-x': (x * 100).toFixed(1) + '%',
+        '--scene-y': (y * 100).toFixed(1) + '%'
+      };
+      const previous = reflections.get(surface);
+      for (const [name, value] of Object.entries(values)) {
+        if (previous?.[name] !== value) surface.style.setProperty(name, value);
+      }
+      reflections.set(surface, values);
     }
     for (const { surface, canvas, box } of effects) {
       if (!box.width || !box.height || box.bottom < 0 || box.top > innerHeight) continue;
@@ -204,7 +213,6 @@ export function mountGlass() {
       if (filter && canvas.style.filter !== filter) canvas.style.filter = filter;
       paintGlassWindow(canvas, box, workspaceScenes, optics.padding);
     }
-    if (changingSlide) scheduleLight();
   }
 
   const selector = '.glass, ' + artSource;
@@ -241,7 +249,7 @@ export function mountGlass() {
   observer.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-current', 'data-glass-art'] });
   visit(app, watch);
   document.addEventListener('load', (event) => { if (event.target.matches?.('[data-glass-art]')) scheduleLight(); }, true);
-  window.addEventListener('scroll', scheduleLight, { capture: true, passive: true });
+  window.addEventListener('scroll', deferLightingDuringScroll, { capture: true, passive: true });
   window.addEventListener('resize', scheduleLight, { passive: true });
   reduceTransparency.addEventListener('change', scheduleLight);
 

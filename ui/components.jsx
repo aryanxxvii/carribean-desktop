@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleAlert,
   Film, Layers3, Play, RefreshCw, Search, Shuffle, Star, X
 } from 'lucide-react';
 import { asset } from './api';
 import { activeFilters, genreNames } from './library';
-import { FormatMark } from './format-mark';
+import { AspectFrame, FormatMark } from './format-mark';
 import { formatGroups } from './media-formats';
 import posterCache from './posters.json';
 import discovery from './discovery.json';
@@ -270,8 +270,9 @@ export function GlassSegment({ label, choices, value, onChange, className = '' }
   </div>;
 }
 
-function Choice({ icon: Icon, label, value, values, onChange }) {
+function Choice({ icon: Icon, leading, label, value, values, onChange }) {
   return <label className="glass select">
+    {leading}
     {Icon && <Icon size={15} />}
     <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
       {values.map(([key, title]) => <option value={key} key={key}>{title}</option>)}
@@ -281,7 +282,9 @@ function Choice({ icon: Icon, label, value, values, onChange }) {
 }
 
 export function LibraryFilters({ filters, genres, films, change, reset, onSurprise, canSurprise }) {
-  const { status, genre, min, max, sort, descending, group, groupOrder } = filters;
+  const { status, genre, min, max, sort, descending, group, groupOrder, aspect } = filters;
+  const aspects = useMemo(() => [...new Set(films.map((film) => film.file?.aspect).filter(Boolean))]
+    .sort((a, b) => parseFloat(a) - parseFloat(b)), [films]);
   const presets = [['Any', 0, 600], ['Short', 1, 99], ['Feature', 100, 139], ['Long', 140, 600]];
   const quickGenres = ['', ...genres.slice(0, 5)];
   return <section className="library-filters" aria-label="Library filters">
@@ -312,8 +315,13 @@ export function LibraryFilters({ filters, genres, films, change, reset, onSurpri
       <GlassSegment label="Filter by watch status" value={status} choices={[[ 'all', 'All' ], ['unwatched', 'Unwatched'], ['watched', 'Watched']]}
         onChange={(value) => change({ status: value })} className="status-segment" />
     </div>
+    {!!aspects.length && <div className="filter-block">
+      <h3>Aspect ratio</h3>
+      <Choice leading={<AspectFrame ratio={aspect} />} label="Aspect ratio" value={aspect}
+        values={[[ '', 'Any ratio' ], ...aspects.map((ratio) => [ratio, ratio])]} onChange={(value) => change({ aspect: value })} />
+    </div>}
     {Object.entries(formatGroups).map(([label, options], index) => {
-      const key = ['edition', 'resolution', 'dynamicRange', 'audio'][index];
+      const key = ['resolution', 'dynamicRange', 'audio'][index];
       const choices = options.filter(([id, , matches]) => filters[key] === id || films.some((film) => matches(film.file)));
       if (!choices.length) return null;
       return <div className="filter-block" key={key} role="group" aria-label={label}>

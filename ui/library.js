@@ -1,7 +1,7 @@
 import { mediaFormats } from './media-formats.js';
 
 export const genreNames = (film) => (film.genre || '').split(',').map((genre) => genre.trim()).filter(Boolean);
-export const defaultFilters = { genre: '', edition: '', resolution: '', dynamicRange: '', audio: '', min: 0, max: 600, status: 'all', sort: '', descending: false, group: '', groupOrder: 'name' };
+export const defaultFilters = { genre: '', aspect: '', resolution: '', dynamicRange: '', audio: '', min: 0, max: 600, status: 'all', sort: '', descending: false, group: '', groupOrder: 'name' };
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const titles = (a, b) => collator.compare(a.title, b.title);
 const hasFileSize = (film) => Number.isFinite(film.file?.size) && film.file.size > 0;
@@ -32,7 +32,7 @@ export function genresIn(films) {
 }
 
 export function filterLibrary(catalogue, filters) {
-  const formatChecks = [filters.edition, filters.resolution, filters.dynamicRange, filters.audio]
+  const formatChecks = [filters.resolution, filters.dynamicRange, filters.audio]
     .filter(Boolean).map((key) => mediaFormats.find(([id]) => id === key)?.[2]).filter(Boolean);
   const filteringRuntime = filters.min > 0 || filters.max < 600;
   const people = (value) => value || '\uffff';
@@ -45,6 +45,7 @@ export function filterLibrary(catalogue, filters) {
     rating: (a, b) => a.rating - b.rating
   };
   return catalogue.filter((film) => (!filters.genre || genreNames(film).includes(filters.genre))
+    && (!filters.aspect || film.file?.aspect === filters.aspect)
     && formatChecks.every((matches) => matches(film.file))
     && (!filteringRuntime || (film.runtime && film.runtime >= filters.min && film.runtime <= filters.max))
     && (filters.status === 'all' || film.watched === (filters.status === 'watched')))

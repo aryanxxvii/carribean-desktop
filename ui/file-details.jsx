@@ -3,7 +3,6 @@ import { ChevronDown } from 'lucide-react';
 import { call, readOnly } from './api';
 import { fileSize } from './components';
 import { FormatMark } from './format-mark';
-import { formatMarks as marks } from './media-formats';
 
 const languages = new Intl.DisplayNames(navigator.languages, { type: 'language' });
 
@@ -16,8 +15,8 @@ function audioBadge(format) {
   if (format.startsWith('Dolby Atmos ·')) return { label: 'Dolby Atmos', mark: 'Dolby Atmos', priority: 5 };
   if (format.startsWith('DTS')) {
     const profile = format.replace(/ · DTS:X tagged$/, '');
-    if (profile.includes('DTS:X')) return { label: 'DTS:X', mark: 'DTS', suffix: ':X', priority: 5 };
-    if (/DTS-HD.*(?:MA|Master Audio)/i.test(profile)) return { label: 'DTS-HD Master Audio', mark: 'DTS', suffix: 'HD MA', priority: 4 };
+    if (profile.includes('DTS:X')) return { label: 'DTS:X', mark: 'DTS:X', priority: 5 };
+    if (/DTS-HD.*(?:MA|Master Audio)/i.test(profile)) return { label: 'DTS-HD Master Audio', mark: 'DTS-HD Master Audio', priority: 4 };
     if (profile.startsWith('DTS-HD')) return { label: profile, mark: 'DTS', suffix: 'HD', priority: 3 };
     return { label: profile, mark: 'DTS', priority: 2 };
   }
@@ -29,18 +28,18 @@ function mediaBadges(file) {
   if (!file) return [];
   const audio = (file.audioFormats || file.audio?.map((track) => track.format) || [])
     .filter(Boolean).map(audioBadge).sort((a, b) => b.priority - a.priority);
-  const bestDts = audio.find((badge) => badge.mark === 'DTS');
+  const bestDts = audio.find((badge) => badge.mark?.startsWith('DTS'));
   const atmosphere = audio.find((badge) => badge.mark === 'Dolby Atmos');
   const audioMarks = [atmosphere, bestDts].filter(Boolean);
   if (!audioMarks.length && audio[0]) audioMarks.push(audio[0]);
   return [
-    file.resolution && { label: file.resolution, title: 'Resolution' },
+    file.resolution && { label: file.resolution, mark: file.resolution, title: 'Resolution' },
     file.edition && { label: file.edition, mark: 'IMAX', suffix: file.edition === 'IMAX Enhanced' ? 'Enhanced' : '', title: file.editionSource === 'ratio' ? 'Matched encoded aspect ratio' : 'Edition tag' },
     ...(file.formats || []).filter((format) => format !== 'SDR').map((format) => ({
-      label: format, mark: marks[format] ? format : undefined
+      label: format, mark: format
     })),
     ...audioMarks,
-    file.aspect && { label: file.aspect, title: 'Encoded aspect ratio' },
+    file.aspect && { label: file.aspect, mark: 'aspect', title: 'Encoded aspect ratio' },
     Number.isFinite(file.size) && { label: fileSize(file.size), title: 'File size' }
   ].filter(Boolean);
 }

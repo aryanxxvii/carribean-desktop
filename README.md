@@ -92,3 +92,5 @@ Caribbean’s original library data and poster cache come from the [original Car
 The bundled [Geist](https://vercel.com/font) webfont is available under the SIL Open Font License in `public/fonts/Geist-OFL.txt`.
 
 The format badges identify media tracks and edition tags. Assets come from [Dolby’s logo collection](https://commons.wikimedia.org/wiki/Category:Dolby_logos), the [DTS website](https://dts.com/), and the [IMAX wordmark](https://commons.wikimedia.org/wiki/File:IMAX.svg).
+
+The [DTS:X print logo](https://commons.wikimedia.org/wiki/File:DTS_X_B%26W.png) is by CinemaLover24680 under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The [DTS-HD Master Audio wordmark](https://commons.wikimedia.org/wiki/File:DTS-HD-MA.svg) is by DTS, Inc., with SVG extraction by Locke Cole.
