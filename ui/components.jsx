@@ -116,7 +116,7 @@ export function Spotlight({ film: selected, movies, onMove, onSet, onDetails, on
         {shortDescription(film) && <p>{shortDescription(film)}</p>}
       </div>
       <div className="spotlight-actions">
-        <button className="button glass primary" onClick={() => onPlay(film)}><Play size={15} fill="currentColor" />Play film</button>
+        {onPlay && <button className="button glass primary" onClick={() => onPlay(film)}><Play size={15} fill="currentColor" />Play film</button>}
         <button className="button glass secondary" onClick={() => onDetails(film)}>Film details</button>
       </div>
     </div>
@@ -142,8 +142,9 @@ export function Card({ film, onDetails, onWatched }) {
         {image && <img key={image} src={image} alt="" loading="lazy" decoding="async" data-glass-art onError={(event) => { event.currentTarget.hidden = true; }} />}
       </button>
       {film.rating > 0 && <span className="poster-rating glass"><Star size={12} fill="currentColor" />{film.rating.toFixed(1)}</span>}
-      <IconButton icon={film.watched ? Check : Circle} className='poster-seen watch-toggle'
-        label={(film.watched ? 'Mark unwatched ' : 'Mark watched ') + film.title} aria-pressed={!!film.watched} onClick={() => onWatched(film)} />
+      {onWatched ? <IconButton icon={film.watched ? Check : Circle} className='poster-seen watch-toggle'
+        label={(film.watched ? 'Mark unwatched ' : 'Mark watched ') + film.title} aria-pressed={!!film.watched} onClick={() => onWatched(film)} /> : film.watched &&
+        <span className="poster-seen icon-button glass" title="Watched" role="img" aria-label="Watched"><Check size={14} /></span>}
     </div>
     <button className="movie-name" onClick={() => onDetails(film)} title={film.title}>{film.title}</button>
     <div className="movie-facts">
@@ -167,9 +168,10 @@ function FilmRow({ film, onDetails, onPlay, onWatched }) {
     <span className="row-credits"><span>{film.director || '—'}</span>{genres && <small>{genres}</small>}</span>
     <span className="row-rating">{film.rating > 0 ? <><Star size={13} fill="currentColor" />{film.rating.toFixed(1)}</> : '—'}</span>
     <div className="row-actions">
-      <IconButton icon={Play} label={'Play ' + film.title} onClick={() => onPlay(film)} />
-      <IconButton icon={film.watched ? Check : Circle} className="watch-toggle" label={(film.watched ? 'Mark unwatched ' : 'Mark watched ') + film.title}
-        aria-pressed={!!film.watched} onClick={() => onWatched(film)} />
+      {onPlay && <IconButton icon={Play} label={'Play ' + film.title} onClick={() => onPlay(film)} />}
+      {onWatched ? <IconButton icon={film.watched ? Check : Circle} className="watch-toggle" label={(film.watched ? 'Mark unwatched ' : 'Mark watched ') + film.title}
+        aria-pressed={!!film.watched} onClick={() => onWatched(film)} /> : film.watched &&
+        <span title="Watched" role="img" aria-label="Watched"><Check size={15} /></span>}
     </div>
   </li>;
 }
@@ -328,8 +330,8 @@ export function LibraryFilters({ filters, genres, films, change, reset, onSurpri
     <div className="filter-block">
       <h3>Sort &amp; group</h3>
       <div className="sort-field">
-        <Choice label="Sort films" value={sort} values={[[ '', 'Featured' ], ['title', 'Title'], ['director', 'Director'], ['year', 'Year'], ['runtime', 'Runtime'], ['rating', 'IMDb rating']]}
-          onChange={(value) => change({ sort: value, descending: ['year', 'rating'].includes(value) })} />
+        <Choice label="Sort films" value={sort} values={[[ '', 'Featured' ], ['title', 'Title'], ['director', 'Director'], ['year', 'Year'], ['runtime', 'Runtime'], ['size', 'File size'], ['rating', 'IMDb rating']]}
+          onChange={(value) => change({ sort: value, descending: ['year', 'size', 'rating'].includes(value) })} />
         <IconButton icon={descending ? ArrowDownWideNarrow : ArrowUpNarrowWide} label={descending ? 'Descending order' : 'Ascending order'} onClick={() => change({ descending: !descending })} />
       </div>
       <Choice icon={Layers3} label="Group films" value={group} values={[[ '', 'No grouping' ], ['director', 'By director'], ['genre', 'By genre'], ['decade', 'By decade'], ['runtime', 'By runtime']]} onChange={(value) => change({ group: value })} />

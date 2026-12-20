@@ -77,6 +77,12 @@ npm run dev
 
 Open the localhost URL printed by Vite (the default is `http://127.0.0.1:4317/`). Source changes reload in the browser. To run the Electron desktop shell, use `npm run desktop`. To build a Windows installer, use `npm run dist:win`. Run the test suite with `npm test`.
 
+## Read-only website
+
+Run `npm run build:web` and publish the contents of `dist-web/` on a static host. Run `npm run preview:web` to preview that build at `http://127.0.0.1:4318/`.
+
+The web build reads the [published library JSON](https://raw.githubusercontent.com/aryanxxvii/carribean-library/refs/heads/carribean-library/carribean-library.json) directly in the browser on each page load. It requires no backend, credentials, or environment variables. It includes search, filters, layouts, film details, file specifications, and saved watched status. Anyone who can open the public JSON can view the library data.
+
 ## Credits
 
 Caribbean’s original library data and poster cache come from the [original Caribbean project](https://github.com/aryanxxvii/carribean). Its regional collections and their posters come from [Afterlight](https://afterlight-watchlist.aryanwdn.chatgpt.site/). Spotlight artwork sources are listed below.

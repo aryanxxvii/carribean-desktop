@@ -8,7 +8,7 @@ import { parseSnapshot, signIn, syncGit, validateGit } from './git.mjs';
 import { importLegacy } from './legacy.mjs';
 import { searchWikidata } from './film-search.mjs';
 import { createMediaReader, editionBadge } from './media-info.mjs';
-import { cachedBackdrop, refreshBackdrops } from './backdrops.mjs';
+import { publishedBackdrop, refreshBackdrops } from './backdrops.mjs';
 
 const validImdb = (value) => /^tt\d{5,16}$/.test(value || '');
 const omdbKeys = (settings) => settings.omdb || process.env.OMDB_API_KEYS || '';
@@ -79,7 +79,7 @@ export function createService({ directory, open = openMovieFile, pickFolder } = 
       return {
         films: Object.entries(collection.films).map(([id, record]) => ({
           ...record.value, id, watched: collection.watched[id]?.value === true, onDisk: true,
-          backdrop: cachedBackdrop({ ...record.value, id }, backdrops) || undefined,
+          backdrop: publishedBackdrop({ ...record.value, id }, backdrops) || undefined,
           file: settings.files[id]?.includes(media[id]?.source) ? {
             size: media[id].size, resolution: media[id].resolution, formats: media[id].formats,
             aspect: media[id].aspect, ...editionBadge(media[id]),
@@ -209,7 +209,22 @@ export function createService({ directory, open = openMovieFile, pickFolder } = 
               media[id] = { ...details, ...editionBadge(details) };
             }
           }));
-          const reconcile = (state) => driveLibrary(state, files, media);
+          const library = await store.library();
+          const films = Object.keys(files).map((id) => ({ ...library.films[id].value, id }));
+          try {
+            scanSummary.backdrops = await refreshBackdrops(store, films, (done, total) => {
+              activity = `Finding featured artwork · ${done}/${total}`;
+            });
+          } catch (error) { scanError ||= error; }
+          const backdrops = await store.backdrops();
+          const reconcile = (state) => {
+            const collection = driveLibrary(state, files, media);
+            for (const [id, record] of Object.entries(collection.films)) {
+              const backdrop = publishedBackdrop({ ...record.value, id }, backdrops);
+              if (backdrop) record.value = { ...record.value, backdrop };
+            }
+            return collection;
+          };
           if ((await store.settings()).moviePath !== settings.moviePath) throw new Error('The movie folder changed during sync. Sync again.');
           await store.edit(reconcile);
           if (git.remote && (!startup || git.startup)) {
@@ -221,16 +236,6 @@ export function createService({ directory, open = openMovieFile, pickFolder } = 
               });
             } catch (error) { scanError ||= error; }
           }
-        }
-        if (scanSummary) {
-          const [library, settings] = await Promise.all([store.library(), store.settings()]);
-          const films = Object.keys(settings.files).filter((id) => settings.files[id]?.length && library.films[id])
-            .map((id) => ({ ...library.films[id].value, id }));
-          try {
-            scanSummary.backdrops = await refreshBackdrops(store, films, (done, total) => {
-              activity = `Finding featured artwork · ${done}/${total}`;
-            });
-          } catch (error) { scanError ||= error; }
         }
         if (scanError) throw scanError;
       }).catch((error) => {

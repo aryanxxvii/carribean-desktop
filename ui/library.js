@@ -4,6 +4,7 @@ export const genreNames = (film) => (film.genre || '').split(',').map((genre) =>
 export const defaultFilters = { genre: '', edition: '', resolution: '', dynamicRange: '', audio: '', min: 0, max: 600, status: 'all', sort: '', descending: false, group: '', groupOrder: 'name' };
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const titles = (a, b) => collator.compare(a.title, b.title);
+const hasFileSize = (film) => Number.isFinite(film.file?.size) && film.file.size > 0;
 export const activeFilters = (filters) => Object.keys(defaultFilters).some((key) => filters[key] !== defaultFilters[key]);
 export const searchKey = (value) => String(value || '').toLowerCase().normalize('NFKD').replace(/\p{Mark}/gu, '');
 export const sameFilm = (left, right) => left.id === right.id || (left.imdb && right.imdb && left.imdb === right.imdb)
@@ -40,6 +41,7 @@ export function filterLibrary(catalogue, filters) {
     director: (a, b) => collator.compare(people(a.director), people(b.director)),
     year: (a, b) => Number(a.year || 0) - Number(b.year || 0),
     runtime: (a, b) => a.runtime - b.runtime,
+    size: (a, b) => (a.file?.size || 0) - (b.file?.size || 0),
     rating: (a, b) => a.rating - b.rating
   };
   return catalogue.filter((film) => (!filters.genre || genreNames(film).includes(filters.genre))
@@ -47,6 +49,11 @@ export function filterLibrary(catalogue, filters) {
     && (!filteringRuntime || (film.runtime && film.runtime >= filters.min && film.runtime <= filters.max))
     && (filters.status === 'all' || film.watched === (filters.status === 'watched')))
     .sort((a, b) => {
+      if (filters.sort === 'size') {
+        const availability = Number(hasFileSize(b)) - Number(hasFileSize(a));
+        if (availability) return availability;
+        if (!hasFileSize(a)) return titles(a, b);
+      }
       const comparison = by[filters.sort]?.(a, b) ?? (Number(b.onDisk) - Number(a.onDisk));
       return comparison * (filters.descending ? -1 : 1) || titles(a, b);
     });

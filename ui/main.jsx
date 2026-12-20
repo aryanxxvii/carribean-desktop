@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Check, CircleAlert, Film, Grid2X2, HardDrive, LayoutList, PanelsTopLeft, RefreshCw, Search, Settings2, SlidersHorizontal
 } from 'lucide-react';
-import { call, native } from './api';
+import { call, native, readOnly } from './api';
 import {
   Empty, GlassSegment, IconButton, LibraryFilters, Modal, MovieGrid, NoticeContext, ScrollContinuation, Shelf, Spotlight, TopSearch, prettyNumber
 } from './components';
@@ -21,6 +21,7 @@ const newProgram = () => ({ seed: Math.floor(Math.random() * 0x100000000) });
 function App() {
   const [data, setData] = useState({ films: [], device: defaultDevice });
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useState('shelves');
   const [filters, setFilters] = useState(defaultFilters);
@@ -55,22 +56,23 @@ function App() {
   useEffect(() => {
     let active = true;
     const refresh = async () => {
-      if (document.hidden) return;
+      if (!readOnly && document.hidden) return;
       const requested = requestNumber.current;
       try {
         const snapshot = await call('snapshot');
         if (!active || requested !== requestNumber.current) return;
         update(snapshot);
+        setLoadError(false);
         if (snapshot.error && snapshot.error !== lastError.current) setNotice(snapshot.error, true);
         lastError.current = snapshot.error;
       } catch (error) {
         if (active && !lastError.current) { lastError.current = error.message; setNotice(error.message, true); }
-        if (active) setLoaded(true);
+        if (active) { setLoaded(true); setLoadError(true); }
       }
     };
     void refresh();
-    const interval = setInterval(refresh, 1800);
-    document.addEventListener('visibilitychange', refresh);
+    const interval = readOnly ? undefined : setInterval(refresh, 1800);
+    if (!readOnly) document.addEventListener('visibilitychange', refresh);
     const keys = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -86,7 +88,13 @@ function App() {
   const filtersActive = activeFilters(filters);
   const showingShelves = !searchTerm && layout === 'shelves' && !filtersActive;
   const filtered = useMemo(() => filterLibrary(onDrive, filters), [onDrive, filters]);
-  const results = useMemo(() => searchTerm ? findFilms(filtered, searchTerm) : filtered, [filtered, searchTerm]);
+  const results = useMemo(() => {
+    if (!searchTerm) return filtered;
+    const matches = findFilms(filtered, searchTerm);
+    if (filters.sort !== 'size') return matches;
+    const matchingFilms = new Set(matches);
+    return filtered.filter((film) => matchingFilms.has(film));
+  }, [filtered, searchTerm, filters.sort]);
   const genres = useMemo(() => genresIn(onDrive), [onDrive]);
   const { featured, shelves } = useMemo(() => programLibrary(onDrive, program), [onDrive, program]);
   function search(next) {
@@ -137,7 +145,7 @@ function App() {
     } else void call('snapshot').then(update).catch(() => {});
     setSyncing(false);
   }
-  const gridProps = { onDetails: details, onPlay: play, onWatched: toggleWatched };
+  const gridProps = { onDetails: details, onPlay: readOnly ? undefined : play, onWatched: readOnly ? undefined : toggleWatched };
   const activeFilm = modal?.film && data.films.find((film) => film.id === modal.film.id);
   const libraryFilters = <LibraryFilters filters={filters} genres={genres} films={onDrive} change={changeFilters}
     reset={() => changeFilters(defaultFilters)} onSurprise={surprise} canSurprise={results.length > 0} />;
@@ -157,19 +165,19 @@ function App() {
         <h1 className="sr-only">Caribbean Library</h1>
         <div className="toolbar">
           <TopSearch searchRef={searchRef} query={query} onSearch={search} />
-          <div className="global-actions glass">
+          {!readOnly && <div className="global-actions glass">
             <canvas className="glass-window" aria-hidden="true" />
             <IconButton icon={RefreshCw} label="Sync library" title={data.activity || 'Sync library'}
               className={syncing || data.activity ? 'spinner' : ''} disabled={syncing}
               onClick={data.device.moviePath || data.device.git.remote ? sync : settings} />
             <IconButton icon={Settings2} label="Settings" onClick={settings} />
-          </div>
+          </div>}
         </div>
       </header>
       <div className="workspace">
         {showingShelves && !!featured.length && <Spotlight
           film={featured[slide % featured.length]} movies={featured}
-          onDetails={details} onPlay={play} onSet={setSlide}
+          onDetails={details} onPlay={gridProps.onPlay} onSet={setSlide}
           onRefresh={() => { setProgram(newProgram()); setSlide(0); }}
           onMove={(step) => setSlide((value) => (value + step + featured.length) % featured.length)} />}
         {!!onDrive.length && <div className="library-tools">
@@ -180,7 +188,10 @@ function App() {
             onChange={(value) => { setLimit(pageSize); setLayout(value); }} className="view-switch" />
         </div>}
         {!loaded && <div className="loading-hero" role="status">Loading library…</div>}
-        {loaded && !onDrive.length && <Empty icon={HardDrive}
+        {readOnly && loaded && !onDrive.length && <Empty icon={loadError ? CircleAlert : Film}
+          title={loadError ? 'Could not load the published library' : 'The published library is empty'}
+          action={loadError && <button className="button glass primary" onClick={() => window.location.reload()}>Try again</button>} />}
+        {!readOnly && loaded && !onDrive.length && <Empty icon={HardDrive}
           title={data.device.connected ? 'No movies found in this folder' : data.device.moviePath ? 'Movie drive disconnected' : 'Connect your movie folder'}
           action={<button className="button glass primary" onClick={settings}><HardDrive size={16} />Library settings</button>} />}
         {showingShelves && shelves.map(({ name, reason, movies, mark, suffix }) => <Shelf key={name} title={name} reason={reason} movies={movies} mark={mark} suffix={suffix} {...gridProps} />)}
@@ -189,7 +200,7 @@ function App() {
           {filters.group && <div className="shelf-heading"><h2>{name}</h2><span>{groupSize}</span></div>}
           <MovieGrid movies={movies} listMode={layout === 'list'} {...gridProps} />
         </section>) : <Empty icon={searchTerm ? Search : Film}
-          title={searchTerm && !filtersActive ? 'No matching films on your drive' : 'No films match these filters'}
+          title={searchTerm && !filtersActive ? (readOnly ? 'No matching films' : 'No matching films on your drive') : 'No films match these filters'}
           action={filtersActive && <button className="button glass secondary" onClick={() => changeFilters(defaultFilters)}>Reset filters</button>} />)}
         {!showingShelves && groupedCount > limit && <ScrollContinuation page={limit} onLoad={nextPage} />}
       </div>
@@ -201,12 +212,12 @@ function App() {
       </button>
     </Modal>}
     {modal?.kind === 'detail' && activeFilm && <FilmDetails key="detail" film={activeFilm} onClose={close}
-      onPlay={play} onWatched={toggleWatched} onEdit={(film) => showModal({ kind: 'metadata', film })} />}
-    {modal?.kind === 'metadata' && activeFilm && <MetadataEditor key="metadata" film={activeFilm}
+      onPlay={gridProps.onPlay} onWatched={gridProps.onWatched} onEdit={readOnly ? undefined : (film) => showModal({ kind: 'metadata', film })} />}
+    {!readOnly && modal?.kind === 'metadata' && activeFilm && <MetadataEditor key="metadata" film={activeFilm}
       onClose={close} onSave={async (values) => {
         if (await mutate('metadata', { id: activeFilm.id, ...values }, 'Metadata updated')) setModal({ kind: 'detail', film: activeFilm });
       }} />}
-    {modal?.kind === 'settings' && <Settings key="settings" device={data.device} onClose={close} onUpdate={update} onToast={setNotice} />}
+    {!readOnly && modal?.kind === 'settings' && <Settings key="settings" device={data.device} onClose={close} onUpdate={update} onToast={setNotice} />}
     <div role="status" className={'toast glass' + (toast && !modal ? ' visible' : '')}>{toast && !modal && <>
       {toastError ? <CircleAlert size={16} /> : <Check size={16} />}<span>{toast}</span>
     </>}</div>

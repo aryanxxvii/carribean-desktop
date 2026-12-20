@@ -39,9 +39,18 @@ function localLibrary() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [localLibrary()],
+  plugins: mode === 'library' ? [{
+    name: 'public-library-content-policy',
+    transformIndexHtml(html) {
+      return html.replace(
+        "connect-src 'self' ws://127.0.0.1:* ws://localhost:*;",
+        "connect-src 'self' https://raw.githubusercontent.com;"
+      );
+    }
+  }] : [localLibrary()],
+  build: { outDir: mode === 'library' ? 'dist-web' : 'dist' },
   css: { transformer: 'postcss' },
   oxc: { jsx: { runtime: 'automatic' } }
-});
+}));

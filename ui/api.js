@@ -1,6 +1,27 @@
-export const native = Boolean(window.carribean);
+export const readOnly = import.meta.env.MODE === 'library';
+export const native = !readOnly && Boolean(window.carribean);
+
+const librarySource = 'https://raw.githubusercontent.com/aryanxxvii/carribean-library/carribean-library/carribean-library.json';
+
+async function readPublicLibrary() {
+  const response = await fetch(librarySource, { cache: 'no-cache' });
+  if (!response.ok) throw new Error('Could not load the published library.');
+  const snapshot = await response.json();
+  if (snapshot?.version !== 1 || !snapshot.films || Array.isArray(snapshot.films) || typeof snapshot.films !== 'object') {
+    throw new Error('The published library has an unsupported format.');
+  }
+  return {
+    films: Object.entries(snapshot.films).map(([id, { value, file }]) => ({
+      ...value, id, file, watched: snapshot.watched?.[id]?.value === true, onDisk: true
+    }))
+  };
+}
 
 export async function call(action, payload) {
+  if (readOnly) {
+    if (action === 'snapshot') return readPublicLibrary();
+    throw new Error('This library is read-only.');
+  }
   if (native) {
     const result = await window.carribean.call(action, payload);
     if (result.error) throw new Error(result.error);

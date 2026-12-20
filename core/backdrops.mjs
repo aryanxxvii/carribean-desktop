@@ -21,6 +21,13 @@ export function cachedBackdrop(film, records) {
   return image && imagePath.test(image) ? cdn + image : '';
 }
 
+export function publishedBackdrop(film, records) {
+  const artwork = bundled[film.imdb];
+  return cachedBackdrop(film, records) || (artwork
+    ? 'https://raw.githubusercontent.com/aryanxxvii/carribean-desktop/main/public/' + artwork
+    : film.backdrop || '');
+}
+
 async function page(pathname) {
   const response = await fetch(site + pathname, { signal: AbortSignal.timeout(3500) });
   if (!response.ok) throw new Error('Backdrop source unavailable');

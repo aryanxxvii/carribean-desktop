@@ -7,11 +7,13 @@ const string = (value, limit = 200) => {
 
 export function cleanFilm(film = {}) {
   const poster = string(film.poster ?? film.Poster, 2500);
+  const backdrop = string(film.backdrop, 2500);
   const imdb = string(film.imdb ?? film.imdbID, 30);
   return {
     title: string(film.apiTitle || film.Title || film.title),
     year: string(film.apiYear || film.Year || film.year, 20).match(/\b\d{4}\b/)?.[0] || '',
     poster: /^https:\/\//i.test(poster) ? poster : '',
+    ...(/^https:\/\//i.test(backdrop) ? { backdrop } : {}),
     description: string(film.description || film.plot || film.Plot, 5000),
     director: string(film.director || film.Director),
     genre: string(film.genre || film.Genre),

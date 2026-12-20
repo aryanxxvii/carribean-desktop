@@ -17,13 +17,13 @@ export function FilmDetails({ film, onClose, onPlay, onWatched, onEdit }) {
     </div>
     <div className="film-detail-copy">
       <header className="detail-heading">
-        <span className="detail-availability"><i />{film.onDisk ? 'On your drive' : film.origin || 'Film details'}</span>
+        <span className="detail-availability"><i />{onPlay ? 'On your drive' : film.watched ? 'Watched' : 'Film details'}</span>
         <h2>{film.title}</h2>
         <div className="detail-facts">
           {movieFacts(film).map((fact) => <span key={fact}>{fact}</span>)}
           {film.rating > 0 && <span className="detail-rating glass"><Star size={12} fill="currentColor" />{film.rating.toFixed(1)}</span>}
         </div>
-        {film.onDisk && <FilmFile key={film.id} id={film.id} cached={film.file} />}
+        {(onPlay || film.file) && <FilmFile key={film.id} id={film.id} cached={film.file} />}
       </header>
       {description && <div className="detail-description">
         <p className="synopsis" id="film-synopsis">{!expanded && cut > 0 ? description.slice(0, cut) + '…' : description}</p>
@@ -35,10 +35,10 @@ export function FilmDetails({ film, onClose, onPlay, onWatched, onEdit }) {
         {film.cast && <div><dt>Cast</dt><dd>{film.cast}</dd></div>}
       </dl>}
       <div className="detail-tools">
-        {film.onDisk && <button className="button glass primary" onClick={() => onPlay(film)}><Play size={16} fill="currentColor" />Play film</button>}
-        <button type="button" className={'button glass secondary watch-toggle'}
-          aria-pressed={film.watched} onClick={() => onWatched(film)}>{film.watched ? <Check size={15} /> : <Circle size={15} />}{film.watched ? 'Watched' : 'Mark watched'}</button>
-        <button type="button" className="button glass secondary" onClick={() => onEdit(film)}><PencilLine size={14} />Edit metadata</button>
+        {onPlay && <button className="button glass primary" onClick={() => onPlay(film)}><Play size={16} fill="currentColor" />Play film</button>}
+        {onWatched && <button type="button" className={'button glass secondary watch-toggle'}
+          aria-pressed={film.watched} onClick={() => onWatched(film)}>{film.watched ? <Check size={15} /> : <Circle size={15} />}{film.watched ? 'Watched' : 'Mark watched'}</button>}
+        {onEdit && <button type="button" className="button glass secondary" onClick={() => onEdit(film)}><PencilLine size={14} />Edit metadata</button>}
         {film.imdb && <a className="button glass secondary" href={'https://www.imdb.com/title/' + film.imdb + '/'} target="_blank" rel="noreferrer">IMDb <ExternalLink size={13} /></a>}
       </div>
     </div>

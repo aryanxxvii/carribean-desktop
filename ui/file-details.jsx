@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { call } from './api';
+import { call, readOnly } from './api';
 import { fileSize } from './components';
 import { FormatMark } from './format-mark';
 import { formatMarks as marks } from './media-formats';
@@ -47,8 +47,8 @@ function mediaBadges(file) {
 
 export function FilmFile({ id, cached }) {
   const [expanded, setExpanded] = useState(false);
-  const [file, setFile] = useState(undefined);
-  const shouldRead = file === undefined && (expanded || !cached);
+  const [file, setFile] = useState(() => readOnly ? cached : undefined);
+  const shouldRead = !readOnly && file === undefined && (expanded || !cached);
   useEffect(() => {
     if (!shouldRead) return;
     let active = true;
