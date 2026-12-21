@@ -69,14 +69,29 @@ export function createOmdb(keys) {
     const match = await request({ i: imdb, plot: 'full' });
     return match ? cleanFilm(match) : null;
   }
-  async function identify(title, year) {
+  async function identifyYear(title, year) {
     const matches = (film) => film?.title && filmId(film.title, film.year) === filmId(title, year || film.year);
     const exact = await request({ t: title, y: year, plot: 'full' });
     const direct = exact && cleanFilm(exact);
     if (matches(direct)) return direct;
     const candidates = await search(title, year);
     const candidate = candidates.find(matches);
-    return candidate?.imdb ? details(candidate.imdb) : null;
+    if (!candidate?.imdb) return null;
+    const film = await details(candidate.imdb);
+    return matches(film) ? film : null;
+  }
+  async function identify(title, year = '') {
+    const exact = await identifyYear(title, year);
+    if (exact || !/^\d{4}$/.test(year)) return exact;
+
+    // Avoid choosing arbitrarily between two same-title releases.
+    for (const offset of [1, 2]) {
+      const earlier = await identifyYear(title, String(Number(year) - offset));
+      const later = await identifyYear(title, String(Number(year) + offset));
+      if (earlier && later) return null;
+      if (earlier || later) return earlier || later;
+    }
+    return null;
   }
   return { search, details, identify };
 }
