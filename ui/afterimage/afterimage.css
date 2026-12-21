@@ -1,0 +1,128 @@
+@font-face {
+  font-family: Anton;
+  src: url('/fonts/anton.woff2') format('woff2');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/fonts/bodonimoda.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 900;
+}
+@font-face {
+  font-family: Unbounded;
+  src: url('/fonts/unbounded.woff2') format('woff2');
+  font-weight: 900;
+}
+
+.open-print {
+  grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0; background: none; border: 0; color: #f5f2e8;
+  font: 900 clamp(12px, 1.45vw, 21px)/1 Unbounded, sans-serif;
+  letter-spacing: -.065em; user-select: none;
+  pointer-events: auto; -webkit-app-region: no-drag;
+}
+.print-eye { display: block; width: 34px; height: auto; }
+.open-print:hover { color: #f1ff7a; }
+.print-loading {
+  position: fixed; inset: 0; background: #151314; display: grid; place-items: center;
+  font: 900 7vw Unbounded, sans-serif; color: #fff0d4; letter-spacing: -.07em; user-select: none;
+}
+@keyframes print-blink { 40% { transform: scaleY(.05); } }
+@media (max-width: 540px) { .open-print { font-size: 12px; } }
+body:has(.afterimage) { overflow: hidden; }
+.app-shell:has(.afterimage) > :is(.sidebar, .main-shell) { visibility: hidden; }
+.afterimage {
+  --ink: #fff0d4;
+  --focus-ring: currentColor;
+  --margin: clamp(16px, 2.65vw, 60px);
+  --chrome: clamp(48px, 9.2dvh, 100px);
+  position: fixed; inset: 0; z-index: 20; isolation: isolate; outline: none;
+  color: var(--ink); background: #151314; overflow: hidden;
+  user-select: none; touch-action: manipulation; overscroll-behavior: none;
+}
+.native .afterimage { top: 44px; overflow: visible; }
+.native .afterimage::before {
+  content: ''; position: absolute; bottom: 100%; left: 0; width: 100%; height: 44px;
+  background: #0c0c0c; -webkit-app-region: drag;
+}
+.afterimage *, .reverse *, .reverse { user-select: none; -webkit-user-drag: none; }
+.reverse .dialog-inner h2, .reverse h2 *, .reverse .reverse-writing > p { user-select: text; cursor: text; }
+.afterimage button {
+  padding: 0; background: none; border: 0; display: flex; align-items: center;
+  justify-content: center; color: inherit; -webkit-tap-highlight-color: transparent;
+}
+.print-art, .print-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.print-art { cursor: pointer; touch-action: none; }
+.afterimage > button:focus-visible { outline: none; }
+.afterimage > button:not(.print-art):focus-visible::after {
+  content: ''; position: absolute; left: 50%; translate: -50% 0;
+  bottom: 7%; width: 18px; height: 3px; background: currentColor;
+}
+.afterimage > :is(.print-prev,.print-next):focus-visible::after { bottom: 83%; }
+.afterimage .print-art:focus-visible::after {
+  content: ''; position: absolute; inset: 10px; border: 2px solid currentColor;
+  pointer-events: none;
+}
+.print-exit, .print-shuffle, .print-index, .print-prev, .print-next {
+  position: absolute; z-index: 3; transition: color .28s, transform .28s var(--flow);
+  font: 700 clamp(12px, 1vw, 18px)/1 'Courier New', monospace;
+  letter-spacing: .035em; text-transform: uppercase;
+}
+.print-exit, .print-shuffle, .print-index { top: 0; height: var(--chrome); }
+.print-exit { left: var(--margin); gap: 9px; }
+.print-exit svg { width: 2em; }
+.print-shuffle { left: 50%; translate: -50% 0; width: 76px; }
+.print-shuffle .print-eye { width: clamp(43px, 6.6dvh, 80px); }
+.print-shuffle:hover .print-eye { animation: print-blink .35s; }
+.print-index { right: var(--margin); gap: .67em; font-variant-numeric: tabular-nums; }
+.print-index b { font-size: 1.35em; letter-spacing: -.04em; }
+.print-index i { width: 2.8em; height: 2px; background: currentColor; transform: skew(-40deg); transition: width .26s; }
+.print-index:hover i { width: 4em; }
+.print-prev, .print-next { bottom: 0; width: clamp(54px, 7.6vw, 142px); height: 11dvh; min-height: 44px; }
+.print-prev { left: var(--margin); }
+.print-next { right: var(--margin); }
+.print-prev svg, .print-next svg { width: 100%; }
+.print-prev:hover, .print-exit:hover { transform: translateX(-6px); }
+.print-next:hover { transform: translateX(6px); }
+
+.afterimage:not(.overview)[data-idle] > button:not(.print-art, :focus-visible, :hover) { opacity: 0; }
+.afterimage > button:not(.print-art) { transition: opacity .38s ease, color .24s, transform .28s var(--flow); }
+.afterimage:not(.overview):is([data-finish="offset"],[data-finish="diptych"],[data-finish="solar"],[data-finish="proof"]) > button:not(.print-art) {
+  color: white; mix-blend-mode: difference;
+}
+.afterimage.overview { color: #fff0d4; }
+.afterimage.overview .print-index { font: 400 38px/1 Geist, sans-serif; min-width: 48px; }
+.title-reel {
+  --step: clamp(50px, 10dvh, 120px);
+  position: absolute; inset: 0; background: #0e0c0d; overscroll-behavior: contain;
+  overflow: hidden auto; padding: calc((100dvh - var(--step)) / 2) 2vw;
+  scroll-snap-type: y proximity;
+}
+.native .title-reel { padding-block: calc((100dvh - 44px - var(--step)) / 2); }
+.title-reel button {
+  width: 100%; height: var(--step); gap: 3vw; opacity: 0; scroll-snap-align: center;
+  font: 400 77px Anton, sans-serif; text-transform: uppercase;
+}
+.title-reel svg { width: 75%; height: 90%; fill: currentColor; overflow: visible; }
+.title-reel small { font: bold clamp(10px, 1.2vw, 18px) 'Courier New', monospace; width: 6%; }
+.title-reel button:nth-child(3n) { font: italic 900 79px 'Bodoni Moda', Georgia, serif; text-transform: none; }
+.title-reel button:nth-child(3n+1) { font: 900 78px Unbounded, sans-serif; }
+.title-reel button.equator { color: #c8ff30; }
+.title-reel button[aria-current] { color: #ff5425; }
+.title-reel button:hover { color: #0e0c0d; background: #f5ebce; }
+@media (max-width: 670px) {
+  .print-index i { width: 1.3em; }
+  .print-exit { gap: 5px; }
+}
+@media (max-height: 510px) {
+  .afterimage { --chrome: 10dvh; }
+  .print-shuffle .print-eye { width: 10dvh; }
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .afterimage:not(.overview)[data-idle] > button:not(.print-art, :focus-visible, :hover) { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .afterimage *, .open-print * { animation: none !important; transition: none !important; }
+
+}

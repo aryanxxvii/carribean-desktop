@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/catalog.json",
+      "destination": "https://raw.githubusercontent.com/aryanxxvii/carribean-library/refs/heads/carribean-library/carribean-library.json"
+    }
+  ]
+}

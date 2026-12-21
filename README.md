@@ -64,6 +64,12 @@ Install Caribbean, enter the same repository URL and branch in **Settings → Gi
 - Watched history, film details, and OMDb lookup in the metadata editor.
 - Git backup and restore across devices, plus JSON export and import.
 
+## Full-screen prints
+
+Select **Caribbean** beside **Search films** to browse the whole collection as full-screen prints. Scroll, swipe, or use the arrow keys to change films. The eye picks a random film, and the counter opens a reel of titles. Select a print to see the credits and, in the desktop app, play the film.
+
+Choose **Library** or press **Esc** from a print to return to your previous view. Caribbean remembers your mode on this device. The prints open with three films drawn at random each local day, followed by the rest of the collection in alphabetical order.
+
 ## Run from source
 
 Requirements: Windows, Node.js, and npm.
@@ -89,7 +95,7 @@ Caribbean’s original library data and poster cache come from the [original Car
 
 [Arrival](https://www.moma.org/calendar/events/2555) · [White Sun](https://trigon-film.org/en/films/white-sun/) · [A Road to a Village](https://www.biff.kr/eng/html/archive/arc_history_view.asp?kind=history&m_idx=68649&pyear=2023) · [Kagbeni](https://www.thefilmnepal.com/movie/kagbeni) · [Pashupati Prasad](https://www.youtube.com/watch?v=CIMUupnpo5Y)
 
-The bundled [Geist](https://vercel.com/font) webfont is available under the SIL Open Font License in `public/fonts/Geist-OFL.txt`.
+The bundled fonts [Geist](https://vercel.com/font), Anton, Bodoni Moda, and Unbounded are available under the SIL Open Font License. Each license is included in `public/fonts/`.
 
 The format badges identify media tracks and edition tags. Assets come from [Dolby’s logo collection](https://commons.wikimedia.org/wiki/Category:Dolby_logos), the [DTS website](https://dts.com/), and the [IMAX wordmark](https://commons.wikimedia.org/wiki/File:IMAX.svg).
 

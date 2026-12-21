@@ -1,0 +1,131 @@
+.dialog.reverse {
+  --sheet: 100dvh;
+  margin: auto 0 0; width: 100%; height: var(--sheet); max-width: none; max-height: none;
+  border-radius: 0; box-shadow: none; background: #151314; overscroll-behavior: contain;
+  animation: lift-ink .26s ease-out both;
+}
+.native .reverse { --sheet: calc(100dvh - 44px); }
+@keyframes lift-ink {
+  from { opacity: 0; }
+}
+.reverse .dialog-inner { padding: 0; border-radius: 0; }
+.reverse .glass::before, .reverse .glass::after { content: none; }
+.reverse .dialog-close {
+  position: fixed; width: 50px; height: 50px; top: calc(100dvh - var(--sheet) + 1.5vw); right: 2vw;
+  color: #fff; background: none; box-shadow: none; mix-blend-mode: difference;
+}
+.reverse .dialog-close svg { width: 32px; height: 32px; stroke-width: 2.7; }
+.reverse article {
+  --focus-ring: currentColor;
+  --side: clamp(28px, 6vw, 112px);
+  isolation: isolate; position: relative; min-height: var(--sheet); overflow: hidden;
+  background: var(--stock); color: var(--print); display: grid; align-content: center;
+  grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); padding: 10vh var(--side);
+}
+.reverse-image { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: var(--secondary); }
+.reverse-image img { width: 100%; height: 100%; object-fit: cover; }
+.reverse-image span { display: none; }
+.reverse .dialog-inner h2 {
+  grid-column: 1; width: 100%; max-width: none; margin: 0 0 3vh; text-wrap: balance; overflow-wrap: anywhere;
+  font: 400 calc(clamp(60px, 7.2vw, 160px) * var(--weight))/.98 Anton, sans-serif;
+  text-transform: uppercase; letter-spacing: -.025em;
+}
+.reverse-writing { grid-column: 1; min-width: 0; max-width: 63ch; overflow-wrap: anywhere; display: grid; gap: clamp(16px, 2.6vh, 38px); align-content: center; }
+.reverse-facts, .reverse footer {
+  display: flex; align-items: center; gap: 5px 20px; flex-wrap: wrap; text-transform: uppercase;
+  font: bold clamp(12px, 1.05vw, 18px)/1.5 'Courier New', monospace; white-space: pre-wrap;
+}
+.reverse-writing p { text-wrap: pretty; font-size: clamp(16px, 1.44vw, 29px); line-height: 1.37; letter-spacing: -.024em; }
+.reverse-byline { display: grid; gap: 5px; font-size: clamp(12px, 1.14vw, 20px); }
+.reverse-byline:empty, .reverse footer:empty { display: none; }
+.reverse-byline strong { font: italic 900 clamp(21px, 2.1vw, 48px)/1.1 'Bodoni Moda', Georgia, serif; }
+.reverse .file-specs {
+  margin: 0; min-width: 0; --muted: color-mix(in srgb, currentColor 75%, transparent);
+  border-block: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+}
+.reverse .file-badges { width: 100%; gap: 4px 1.3em; padding: 10px 0; border-radius: 0; }
+.reverse .file-badges .format-badge {
+  background: none; padding: 0; border: none; color: inherit; gap: 8px;
+  font: 650 clamp(12px, .94vw, 16px)/1.3 Geist, sans-serif; letter-spacing: -.015em;
+}
+.reverse .file-badges .file-toggle { color: inherit; width: 15px; height: 15px; }
+.reverse .file-inspector { margin: 0; padding: 6px 0 16px; background: none; border: none; }
+.reverse .file-inspector dl { gap: 14px 18px; }
+.reverse .file-inspector dt { font: 700 11px/1.4 'Courier New', monospace; text-transform: uppercase; letter-spacing: .08em; }
+.reverse .file-inspector dd { font-size: 14px; }
+.reverse .file-tracks li { border-color: color-mix(in srgb, currentColor 28%, transparent); }
+.reverse footer :is(button,a) {
+  padding: 0; color: inherit; display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+  border: 0; text-decoration: none; text-transform: uppercase; background: transparent;
+}
+.reverse footer svg { width: 16px; height: 16px; }
+.reverse footer :is(button,a):hover { text-decoration: underline 2px; text-underline-offset: 4px; }
+.reverse footer .reverse-play {
+  color: var(--stock); background: var(--print); padding: 0 16px;
+  font: 900 18px/1 Unbounded, sans-serif; transform: skewX(-8deg);
+}
+.reverse .dialog-notice { position: fixed; bottom: 10px; right: 18px; background: #151314; color: #fff0d4; }
+
+.reverse-record .reverse-image {
+  inset: 50% auto auto 52%; width: max(64vw, 84vh); aspect-ratio: 1; translate: 0 -50%;
+  background: repeating-radial-gradient(#181617 0 3px, #484645 3.5px 4px, #080707 4.5px 6px);
+  border-radius: 50%; box-shadow: 0 0 0 1px #efefd970; display: grid; place-items: center;
+}
+.reverse-record .reverse-image img { width: 63%; height: 63%; border-radius: 50%; border: 1.8vw solid var(--spot); }
+.reverse-record .reverse-image span {
+  display: block; position: absolute; inset: 44% 0 auto 8%; rotate: -12deg;
+  color: var(--spot); font: 400 9vw/.9 Anton, sans-serif; mix-blend-mode: difference;
+}
+.reverse-record .dialog-inner h2 { color: var(--spot); }
+
+.reverse-negative .reverse-image { background: #101010; }
+.reverse-negative .reverse-image img { opacity: .88; }
+.reverse-negative .reverse-image::after {
+  position: absolute; content: ''; inset: 0;
+  background: linear-gradient(90deg,#0b080afa 0%,#0b080adb 31%,#0b080a04 88%),linear-gradient(0deg,#0009,transparent);
+}
+.reverse-negative .dialog-inner h2 {
+  width: 140%; max-width: 140%; font: italic 900 calc(8.3vw * var(--weight))/1 'Bodoni Moda', Georgia, serif;
+  text-transform: none; letter-spacing: -.067em;
+}
+.reverse-negative .reverse-writing p { font: 400 clamp(20px, 1.72vw, 34px)/1.36 Georgia, serif; letter-spacing: -.015em; }
+
+.reverse-marquee article { padding: 7dvh 4vw; grid-template-columns: 43% 53%; gap: 4vw; }
+.reverse-marquee .dialog-inner h2 { grid-column: 1/-1; margin: 0; }
+.reverse-lettering { display: block; width: 100%; height: 22dvh; fill: currentColor; font: 400 100px Anton, sans-serif; }
+.reverse-marquee .reverse-image { position: relative; align-self: stretch; grid-area: 2/1; min-height: 37vh; }
+.reverse-marquee .reverse-image img { position: absolute; filter: grayscale(1) contrast(1.28); mix-blend-mode: multiply; }
+.reverse-marquee .reverse-writing { grid-column: 2; }
+
+.reverse-cutout .reverse-image { inset: 0 51% 0 0; clip-path: polygon(0 0,84% 0,98% 43%,86% 47%,99% 100%,0 100%); }
+.reverse-cutout .reverse-image img { filter: saturate(.44) contrast(1.16); }
+.reverse-cutout .reverse-image span {
+  display: block; position: absolute; left: -2vw; bottom: -2vh; mix-blend-mode: difference;
+  color: white; font: 400 21vw/1 Anton, sans-serif;
+}
+.reverse-cutout .dialog-inner h2, .reverse-cutout .reverse-writing { grid-column: 2; margin-left: 3vw; width: auto; }
+
+.reverse-book article { display: block; padding: 6vh 12vw; }
+.reverse-book .reverse-image { position: relative; width: 100%; height: 33vh; background: var(--spot); }
+.reverse-book .reverse-image img { filter: grayscale(1); mix-blend-mode: luminosity; }
+.reverse-book .dialog-inner h2 { margin: 3vh 0; font-size: calc(6.25vw * var(--weight)); }
+.reverse-book .reverse-writing { max-width: none; grid-template-columns: 55% auto; column-gap: 4vw; align-content: start; }
+.reverse-book .reverse-writing p { grid-column: 1; grid-row: span 3; font: 400 clamp(20px, 2vw, 40px)/1.2 Georgia, serif; }
+.reverse-book .reverse-writing > :not(p) { grid-column: 2; }
+.reverse-book .reverse-facts { grid-row: 1; }
+
+@media (max-width: 790px) {
+  .reverse .dialog-inner article { display: block; padding: 0 6vw 5vh; }
+  .reverse .dialog-inner .reverse-image {
+    position: relative; inset: auto; width: 100vw; margin: 0 -6vw 4vh; translate: 0; clip-path: none;
+    height: 34dvh; min-height: 0; border-radius: 0;
+  }
+  .reverse .reverse-image img { width: 100%; height: 100%; border: 0; }
+  .reverse .reverse-image span { font-size: 26vw; }
+  .reverse .dialog-inner article h2 { width: 100%; font-size: calc(14vw * var(--weight)); margin: 0 0 2.4vh; }
+  .reverse .reverse-lettering { height: 12vh; }
+  .reverse .reverse-writing { margin: 0; display: flex; flex-direction: column; gap: 18px; }
+  .reverse .reverse-writing p { font-size: 18px; }
+  .reverse-negative .reverse-image::after { background: linear-gradient(transparent 65%,#151314); }
+  .reverse .dialog-close { background: #151314; color: #fff0d4; mix-blend-mode: normal; border-radius: 0; }
+}

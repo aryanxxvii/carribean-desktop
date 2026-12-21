@@ -11,7 +11,7 @@ import posterCache from './posters.json';
 import discovery from './discovery.json';
 import backdrops from '../core/bundled-backdrops.json';
 
-const filmBackdrop = (film) => asset(backdrops[film.imdb]) || film.backdrop;
+export const filmBackdrop = (film) => asset(backdrops[film.imdb]) || film.backdrop;
 const discoveryPosters = new Map(discovery.map((film) => [film.imdb, film.poster]));
 export const moviePoster = (film) => {
   const cached = posterCache[film.imdb];

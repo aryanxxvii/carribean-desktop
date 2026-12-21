@@ -11,6 +11,8 @@ import { FilmDetails, MetadataEditor, Settings } from './dialogs';
 import { activeFilters, defaultFilters, filterLibrary, findFilms, genresIn, groupLibrary, programLibrary } from './library';
 import { mountGlass } from './glass';
 import './styles.css';
+import { Afterimage } from './afterimage/Afterimage';
+import { Reverse } from './afterimage/Reverse';
 
 const defaultDevice = { moviePath: '', git: { remote: '', branch: 'carribean-library', name: '', email: '', startup: true }, connected: false };
 const pageSize = 36;
@@ -24,6 +26,15 @@ function App() {
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useState('shelves');
+  const [immersive, setImmersive] = useState(() => {
+    try { return localStorage.getItem('caribbean.afterimage') === 'on'; } catch { return false; }
+  });
+  const modeButton = useRef(null);
+  function switchMode(enabled) {
+    setImmersive(enabled);
+    try { localStorage.setItem('caribbean.afterimage', enabled ? 'on' : 'off'); } catch {}
+    if (!enabled) requestAnimationFrame(() => modeButton.current?.focus({ preventScroll: true }));
+  }
   const [filters, setFilters] = useState(defaultFilters);
   const [program, setProgram] = useState(newProgram);
   const [limit, setLimit] = useState(pageSize);
@@ -74,7 +85,7 @@ function App() {
     const interval = readOnly ? undefined : setInterval(refresh, 1800);
     if (!readOnly) document.addEventListener('visibilitychange', refresh);
     const keys = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      if (!searchRef.current?.closest('[inert]') && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         searchRef.current?.focus();
       }
@@ -84,6 +95,8 @@ function App() {
   }, []);
 
   const onDrive = useMemo(() => data.films.filter((film) => film.onDisk), [data.films]);
+  const inPrint = immersive && !!onDrive.length;
+  const Details = inPrint ? Reverse : FilmDetails;
   const searchTerm = query.trim();
   const filtersActive = activeFilters(filters);
   const showingShelves = !searchTerm && layout === 'shelves' && !filtersActive;
@@ -158,12 +171,15 @@ function App() {
     cardsLeft -= shown.length;
     return [[name, shown, movies.length]];
   });
+  if (immersive && !loaded && !loadError) return <div className="print-loading" role="status">Caribbean</div>;
   return <NoticeContext.Provider value={toast}><div className={'app-shell' + (native ? ' native' : '') + (onDrive.length ? '' : ' without-sidebar')}>
-    {!!onDrive.length && <aside className="sidebar glass" data-ambient>{libraryFilters}</aside>}
-    <main className="main-shell" id="main">
+    {!!onDrive.length && <aside className="sidebar glass" data-ambient inert={inPrint}>{libraryFilters}</aside>}
+    <main className="main-shell" id="main" inert={inPrint}>
       <header className="page-heading library-header">
         <h1 className="sr-only">Caribbean Library</h1>
         <div className="toolbar">
+          {!!onDrive.length && <button ref={modeButton} className="open-print" type="button" aria-label="Caribbean" title="Caribbean"
+            onClick={() => switchMode(true)}>Caribbean</button>}
           <TopSearch searchRef={searchRef} query={query} onSearch={search} />
           {!readOnly && <div className="global-actions glass">
             <canvas className="glass-window" aria-hidden="true" />
@@ -205,13 +221,14 @@ function App() {
         {!showingShelves && groupedCount > limit && <ScrollContinuation page={limit} onLoad={nextPage} />}
       </div>
     </main>
+    {inPrint && <Afterimage films={onDrive} onExit={() => switchMode(false)} onDetails={details} paused={!!modal} />}
     {modal?.kind === 'filters' && <Modal title="Library filters" onClose={close} className="filter-dialog">
       {libraryFilters}
       <button type="button" className="button glass primary filter-done" onClick={close}>
         Show {prettyNumber(results.length)} {results.length === 1 ? 'film' : 'films'}
       </button>
     </Modal>}
-    {modal?.kind === 'detail' && activeFilm && <FilmDetails key="detail" film={activeFilm} onClose={close}
+    {modal?.kind === 'detail' && activeFilm && <Details key="detail" film={activeFilm} onClose={close}
       onPlay={gridProps.onPlay} onWatched={gridProps.onWatched} onEdit={readOnly ? undefined : (film) => showModal({ kind: 'metadata', film })} />}
     {!readOnly && modal?.kind === 'metadata' && activeFilm && <MetadataEditor key="metadata" film={activeFilm}
       onClose={close} onSave={async (values) => {

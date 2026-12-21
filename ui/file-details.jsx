@@ -32,7 +32,7 @@ function mediaBadges(file) {
   ].filter(Boolean);
 }
 
-export function FilmFile({ id, cached }) {
+export function FilmFile({ id, cached, textOnly = false }) {
   const [expanded, setExpanded] = useState(false);
   const [file, setFile] = useState(() => readOnly ? cached : undefined);
   const shouldRead = !readOnly && file === undefined && (expanded || !cached);
@@ -61,7 +61,7 @@ export function FilmFile({ id, cached }) {
       {(badges.length ? badges : [{ label: 'File details' }]).map(({ label, mark, suffix, title }, index) => <span key={label}
         className={'format-badge' + (index === Math.max(0, badges.length - 1) ? ' format-badge-toggle' : '')}
         title={title ? `${title} · ${label}` : label}>
-        <FormatMark label={label} mark={mark} suffix={suffix} />
+        {textOnly ? label : <FormatMark label={label} mark={mark} suffix={suffix} />}
         {index === Math.max(0, badges.length - 1) && <ChevronDown className="file-toggle" size={11} aria-hidden="true" />}
       </span>)}
       {!!badges.length && <span className="sr-only">File details</span>}

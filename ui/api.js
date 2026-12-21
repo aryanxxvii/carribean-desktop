@@ -4,7 +4,14 @@ export const native = !readOnly && Boolean(window.carribean);
 const librarySource = 'https://raw.githubusercontent.com/aryanxxvii/carribean-library/carribean-library/carribean-library.json';
 
 async function readPublicLibrary() {
-  const response = await fetch(librarySource, { cache: 'no-cache' });
+  let response;
+  try {
+    response = await fetch(librarySource, { cache: 'no-cache', signal: AbortSignal.timeout(5500) });
+    if (!response.ok) throw new Error('Public library unavailable.');
+  } catch {
+    // The hosted site proxies the same public branch when direct GitHub access fails.
+    response = await fetch('./catalog.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) });
+  }
   if (!response.ok) throw new Error('Could not load the published library.');
   const snapshot = await response.json();
   if (snapshot?.version !== 1 || !snapshot.films || Array.isArray(snapshot.films) || typeof snapshot.films !== 'object') {
