@@ -61,8 +61,12 @@ export function sequence(films, picks = []) {
   });
   const recent = [];
   const printed = new Map();
+  const rotation = [0,4,1,5,2,6,3,7];
+  const start = editions[0]?.seed % rotation.length || 0;
+  let slot = 0;
   let previousFinish;
   for (const entry of editions) {
+    entry.layout = rotation[(start + slot++) % rotation.length];
     const { words, length, seed } = entry;
     const choices = ['fold', 'type', 'tear', 'split', 'slit', 'sliver', 'waveform', 'street', 'mosaic',
       'prism', 'sequence', 'spine', 'eclipse', 'negative'];

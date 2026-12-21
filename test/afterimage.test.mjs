@@ -74,3 +74,12 @@ test('spot inks respond to chromatic pixels and have a stable monochrome fallbac
   assert.equal(blue.contrast(blue.black), blue.paper);
   assert.equal(red.contrast(red.paper), red.black);
 });
+
+test('portrait slots alternate type and cut paper and exhaust each set before reuse', () => {
+  const slots = renderOrder(catalog).map(entry => entry.layout);
+  for (let i = 1; i < slots.length; i++) {
+    assert.notEqual(slots[i] < 4, slots[i - 1] < 4);
+    assert.ok(!slots.slice(Math.max(0, i - 7), i).includes(slots[i]));
+  }
+  assert.deepEqual([...new Set(slots)].sort(), [0,1,2,3,4,5,6,7]);
+});

@@ -51,6 +51,12 @@ else {
       }
     });
     const initial = service.start();
+    ipcMain.handle('carribean:portraits', async (event, pixels) => {
+      if (event.senderFrame?.url !== pathToFileURL(entry).href ||
+          !(pixels instanceof Uint8ClampedArray) || pixels.length !== 320 * 180 * 4) return null;
+      const { default: engine } = await import('./portraits.cjs');
+      return engine.analyze(pixels);
+    });
     ipcMain.handle('carribean:library', async (event, action, payload) => {
       if (event.senderFrame?.url !== pathToFileURL(entry).href) return { error: 'Invalid Caribbean window.' };
       try {

@@ -3,6 +3,7 @@ import { filmBackdrop, moviePoster } from '../components';
 import { dailyPicks, sequence, wrap } from './editions';
 import { artwork, loadFonts } from './press';
 import { compose } from './compositions';
+import { portraitPlate } from './portraits';
 import { mountPrint } from './motion';
 import './afterimage.css';
 
@@ -72,14 +73,16 @@ function usePrint(entry, direction, frame, host) {
   useEffect(() => {
     let active = true, resizeTimer, deadline;
     const stage = frame.current, art = host.current;
-    let images, lastSize = '', first = true;
+    let images, portrait, lastSize = '', first = true;
     const create = () => {
       if (!active || !images || !art.clientWidth || !art.clientHeight) return;
       const density = Math.min(window.devicePixelRatio || 1, 2, 2240 / Math.max(art.clientWidth, art.clientHeight));
       const w = Math.round(art.clientWidth * density), h = Math.round(art.clientHeight * density);
       if (lastSize === w + 'x' + h) return;
       lastSize = w + 'x' + h;
-      const plate = compose(entry, ...images, w, h);
+      const usePortrait = portrait && w / h >= 1.32 && w / h <= 2.25;
+      const plate = usePortrait ? portrait : compose(entry, ...images, w, h);
+      art.dataset.layout = usePortrait ? String(entry.layout) : entry.composition;
       display.current.show(plate.canvas, first && lastFilm.current !== entry.film.id ? direction : 0, entry.composition);
       lastFilm.current = entry.film.id;
       stage.style.setProperty('--ink', plate.ink);
@@ -96,7 +99,13 @@ function usePrint(entry, direction, frame, host) {
     const assets = getArt(entry.film).map((promise, i) => promise.then((image) => { available[i] = image; }));
     // Slow or blocked artwork must never prevent the film from being browsed.
     deadline = setTimeout(() => { images = available; create(); }, 1100);
-    void Promise.all([fonts, ...assets]).then(() => {
+    void Promise.all([fonts, ...assets]).then(async () => {
+      if (!active) return;
+      try {
+        portrait = await portraitPlate(entry, available[1] || available[0]);
+      } catch (error) {
+        console.warn('Using standard reel artwork', error);
+      }
       if (!active) return;
       clearTimeout(deadline);
       images = available;

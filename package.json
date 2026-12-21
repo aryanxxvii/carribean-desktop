@@ -1,7 +1,7 @@
 {
   "name": "carribean",
   "productName": "Caribbean",
-  "version": "1.3.3",
+  "version": "1.3.5",
   "private": true,
   "description": "Your personal film library.",
   "author": "Aryan Wadhawan",
@@ -17,6 +17,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "onnxruntime-node": "1.20.1",
     "proper-lockfile": "^4.1.2"
   },
   "devDependencies": {
@@ -36,7 +37,9 @@
       "desktop/**",
       "core/**",
       "dist/**",
-      "package.json"
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v3/{linux,darwin}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
     ],
     "win": {
       "icon": "branding/icon.ico",
@@ -48,6 +51,9 @@
       "shortcutName": "Caribbean Desktop",
       "include": "branding/installer.nsh",
       "artifactName": "Caribbean-Setup-${version}.${ext}"
-    }
+    },
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/bin/**"
+    ]
   }
 }

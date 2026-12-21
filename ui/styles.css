@@ -261,6 +261,7 @@ button.glass {
   column-gap: 5px;
 }
 .library-header .toolbar { display: contents; }
+.library-scrolled .library-header .open-print { visibility: hidden; }
 .library-header .top-search { grid-column: 2; width: 100%; }
 .library-header .global-actions { grid-column: 3; justify-self: end; }
 .toolbar { pointer-events: auto; }
@@ -283,7 +284,6 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
   clip-path: inset(17px round var(--glass-corner, 999px));
   opacity: .82;
 }
-.glass-scrolling .glass-window { visibility: hidden; }
 .page-heading .top-search::before {
   background:
     radial-gradient(ellipse 68% 125% at var(--scene-x) var(--scene-y),
@@ -309,7 +309,7 @@ kbd { color: #bcbcbc; background: #0b0b0b69; border: 1px solid #ffffff1c; border
 .spinner svg { animation: turn 1.25s linear infinite; }
 @keyframes turn { to { rotate: 360deg; } }
 .native .page-heading { padding-right: max(144px, var(--gutter)); -webkit-app-region: drag; }
-.native .library-header { padding-inline: max(144px, var(--gutter)); --search-width: min(380px, calc(100% - 146px)); }
+.native .library-header { padding-left: var(--gutter); padding-right: max(144px, var(--gutter)); --search-width: min(380px, calc(100% - 146px)); }
 .native :is(.toolbar, .top-search, .global-actions) { -webkit-app-region: no-drag; }
 
 .workspace { max-width: 1900px; margin: 0 auto; padding: 0 var(--gutter) 51px; animation: workspace-in .33s var(--flow); }

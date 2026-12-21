@@ -75,7 +75,12 @@ export function mountGlass() {
 
   let lightFrame = 0;
   let scrollTimer;
-  function deferLightingDuringScroll() {
+  function updateLibraryHeader() {
+    document.documentElement.classList.toggle('library-scrolled', window.scrollY > 0);
+  }
+  updateLibraryHeader();
+  window.addEventListener('scroll', updateLibraryHeader, { passive: true });
+  function onScroll() {
     if (!scrollTimer) document.documentElement.classList.add('glass-scrolling');
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => {
@@ -84,9 +89,10 @@ export function mountGlass() {
       scheduleLight();
       if (motion.size) start();
     }, 240);
+    scheduleLight();
   }
   function scheduleLight() {
-    if (!scrollTimer && !lightFrame) lightFrame = requestAnimationFrame(updateLight);
+    if (!lightFrame) lightFrame = requestAnimationFrame(updateLight);
   }
   const artObserver = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -100,7 +106,10 @@ export function mountGlass() {
 
   function updateLight() {
     lightFrame = 0;
-    if (scrollTimer) return;
+    // Only the small refractive windows follow the moving scene. Defer
+    // sidebar and card lighting until the scroll settles.
+    const scrolling = !!scrollTimer;
+    if (scrolling && (!sceneSurfaces.size || reduceTransparency.matches)) return;
     const scenes = [];
     const shelfBounds = new Map();
     for (const node of visibleArt) {
@@ -124,7 +133,7 @@ export function mountGlass() {
     const workspaceScenes = scenes.filter((scene) => scene.node.closest('.workspace'));
     const sidebar = document.querySelector('.sidebar');
     const paints = [];
-    for (const surface of glassSurfaces) {
+    for (const surface of scrolling ? sceneSurfaces.keys() : glassSurfaces) {
       const hero = surface.closest('.spotlight');
       const direct = hero && byNode.get(hero);
       const search = surface.matches('.page-heading .top-search, .discover-bar .top-search');
@@ -209,7 +218,7 @@ export function mountGlass() {
   observer.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-current', 'data-glass-art'] });
   visit(app, watch);
   document.addEventListener('load', (event) => { if (event.target.matches?.('[data-glass-art]')) scheduleLight(); }, true);
-  window.addEventListener('scroll', deferLightingDuringScroll, { capture: true, passive: true });
+  window.addEventListener('scroll', onScroll, { capture: true, passive: true });
   window.addEventListener('resize', scheduleLight, { passive: true });
   reduceTransparency.addEventListener('change', scheduleLight);
 
