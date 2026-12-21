@@ -61,12 +61,26 @@ export function sequence(films, picks = []) {
   });
   const recent = [];
   const printed = new Map();
-  const rotation = [0,4,1,5,2,6,3,7];
-  const start = editions[0]?.seed % rotation.length || 0;
-  let slot = 0;
+  const originals = ['fold','type','tear','split','slit','sliver','waveform','street','mosaic',
+    'prism','sequence','spine','eclipse','negative','gravity','echo','bloom','tide'];
+  let deck = [], cycle = 0;
+  function refill() {
+    deck = [...originals.map(composition => ({ composition, layout: -1 })),
+      ...Array.from({ length: 8 }, (_, layout) => ({ layout }))];
+    const random = randomSource((editions[0]?.seed || 0) + cycle++);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
   let previousFinish;
   for (const entry of editions) {
-    entry.layout = rotation[(start + slot++) % rotation.length];
+    if (!deck.length) refill();
+    // Space out repeats of the same portrait family where possible.
+    const previous = recent.at(-1);
+    const index = deck.findIndex(slot => slot.composition ? !recent.includes(slot.composition) : 'portrait-' + (slot.layout < 4 ? 'type' : 'cut') !== previous);
+    const slot = deck.splice(Math.max(0, index), 1)[0];
+    entry.layout = slot.layout;
     const { words, length, seed } = entry;
     const choices = ['fold', 'type', 'tear', 'split', 'slit', 'sliver', 'waveform', 'street', 'mosaic',
       'prism', 'sequence', 'spine', 'eclipse', 'negative'];
@@ -74,7 +88,7 @@ export function sequence(films, picks = []) {
     if (words > 1) choices.push('tear', 'split', 'negative');
     if (length > 22) choices.push('type', 'mosaic', 'sequence');
     const available = choices.filter((name) => !recent.includes(name));
-    entry.composition = available[(seed >>> 6) % available.length];
+    entry.composition = slot.composition || available[(seed >>> 6) % available.length];
     // Draw without replacement within each composition. Reuse the vocabulary
     // of a larger collection only after exhausting the possible pairings.
     const finishes = ['original', 'film', 'offset', 'proof', 'bend', 'foldout', 'twilight',
@@ -87,7 +101,7 @@ export function sequence(films, picks = []) {
     used.add(entry.finish);
     printed.set(entry.composition, used);
     previousFinish = entry.finish;
-    recent.push(entry.composition);
+    recent.push(slot.layout < 0 ? entry.composition : 'portrait-' + (slot.layout < 4 ? 'type' : 'cut'));
     if (recent.length > 12) recent.shift();
   }
   return editions;

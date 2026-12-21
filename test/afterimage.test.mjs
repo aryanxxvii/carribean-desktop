@@ -1,5 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { groupFrame } from '../ui/afterimage/portraits.js';
+
+test('yellow layout fits rear faces even when the small foreground face scores highest', () => {
+  const faces = [
+    { x: 157, y: 128, w: 29, h: 36, score: .92 },
+    { x: 108, y: 77, w: 72, h: 103, score: .90 },
+    { x: 217, y: 119, w: 76, h: 102, score: .87 }
+  ];
+  assert.equal(groupFrame(faces.slice(0, 1), 200), null);
+  for (const order of [faces, [...faces].reverse()]) {
+    const frame = groupFrame(order, 397);
+    const scale = frame.size / order[0].h;
+    for (const face of order) {
+      const x = frame.cx + scale * (face.x - order[0].x);
+      const y = frame.cy + scale * (face.y - order[0].y);
+      assert.ok(x - scale * face.w / 2 >= frame.left && x + scale * face.w / 2 <= frame.right);
+      assert.ok(y - scale * face.h / 2 >= frame.top && y + scale * face.h / 2 <= 900);
+    }
+  }
+});
 import { dailyPicks, palette, sequence, titleLines, wrap } from '../ui/afterimage/editions.js';
 
 const catalog = Array.from({ length: 500 }, (_, i) => ({
@@ -38,7 +58,9 @@ test('the reel spaces out related compositions and exhausts pairings before repe
   const finishes = new Map();
   entries.forEach(({ composition, finish }, index) => {
     assert.ok(composition && finish);
-    assert.ok(!entries.slice(Math.max(0, index - 12), index).some((e) => e.composition === composition));
+    if (entries[index].layout < 0) {
+      assert.ok(!entries.slice(Math.max(0, index - 12), index).some((e) => e.layout < 0 && e.composition === composition));
+    }
     const used = finishes.get(composition) || new Set();
     if (used.size === 12) used.clear();
     assert.ok(!used.has(finish));
@@ -75,11 +97,11 @@ test('spot inks respond to chromatic pixels and have a stable monochrome fallbac
   assert.equal(red.contrast(red.paper), red.black);
 });
 
-test('portrait slots alternate type and cut paper and exhaust each set before reuse', () => {
-  const slots = renderOrder(catalog).map(entry => entry.layout);
-  for (let i = 1; i < slots.length; i++) {
-    assert.notEqual(slots[i] < 4, slots[i - 1] < 4);
-    assert.ok(!slots.slice(Math.max(0, i - 7), i).includes(slots[i]));
+test('each original and portrait design has one slot per shuffled cycle', () => {
+  const entries = renderOrder(catalog);
+  for (let i = 0; i + 26 <= entries.length; i += 26) {
+    const cycle = entries.slice(i, i + 26);
+    assert.equal(new Set(cycle.map(e => e.layout < 0 ? e.composition : 'portrait-' + e.layout)).size, 26);
+    assert.equal(cycle.filter(e => e.layout >= 0).length, 8);
   }
-  assert.deepEqual([...new Set(slots)].sort(), [0,1,2,3,4,5,6,7]);
 });

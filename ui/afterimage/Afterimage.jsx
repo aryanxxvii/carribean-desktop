@@ -102,7 +102,7 @@ function usePrint(entry, direction, frame, host) {
     void Promise.all([fonts, ...assets]).then(async () => {
       if (!active) return;
       try {
-        portrait = await portraitPlate(entry, available[1] || available[0]);
+        if (entry.layout >= 0) portrait = await portraitPlate(entry, available[1] || available[0]);
       } catch (error) {
         console.warn('Using standard reel artwork', error);
       }

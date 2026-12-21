@@ -78,11 +78,38 @@ function splitTitle(title) {
 
 const ink = '#100e10',
   white = '#fffaf0';
+
+// Fit the whole ensemble between the headline and credits. Keep the original
+// solo crop when secondary detections are too weak to justify zooming out.
+export function groupFrame(faces, creditWidth) {
+  const group = faces.filter((face) => face.score >= 0.76 && face.x >= 0 && face.x < 320 && face.y >= 0);
+  if (group.length < 2) return null;
+  const left = Math.max(0, Math.min(...group.map((f) => f.x - f.w * 0.86)));
+  const right = Math.min(320, Math.max(...group.map((f) => f.x + f.w * 0.86)));
+  const top = Math.max(0, Math.min(...group.map((f) => f.y - f.h * 0.97)));
+  const bottom = Math.min(180, Math.max(...group.map((f) => f.y + f.h * 1.45)));
+  const edge = Math.min(1260, 1519 - creditWidth - 45);
+  const center = Math.min(800, (340 + edge) / 2);
+  const scale = Math.min(560 / (bottom - top), (2 * (edge - center)) / (right - left), 12);
+  const anchor = faces[0];
+  return {
+    cx: center + (anchor.x - (left + right) / 2) * scale,
+    cy: H - (bottom - anchor.y) * scale,
+    size: anchor.h * scale,
+    left: 340,
+    right: edge,
+    top: 336,
+    pitch: 5,
+    group,
+    cut: (x) => x >= 329,
+  };
+}
+
 function portrait(
   c,
   f,
   R,
-  { cx, cy, size, pitch, colors, left = 0, right = W, top = 0, end = H, cut = () => true },
+  { cx, cy, size, pitch, colors, left = 0, right = W, top = 0, end = H, cut = () => true, group },
 ) {
   const face = f.faces[0],
     scale = size / face.h;
@@ -98,6 +125,26 @@ function portrait(
   values.sort((a, b) => a - b);
   const min = values[Math.floor(values.length * 0.045)],
     max = values[Math.floor(values.length * 0.98)];
+  const regions = group?.map((face) => {
+    const tones = [];
+    for (
+      let y = Math.max(0, Math.floor(face.y - face.h * 0.45));
+      y < Math.min(180, face.y + face.h * 0.45);
+      y++
+    )
+      for (
+        let x = Math.max(0, Math.floor(face.x - face.w * 0.42));
+        x < Math.min(320, face.x + face.w * 0.42);
+        x++
+      )
+        tones.push(f.lum[y * 320 + x]);
+    tones.sort((a, b) => a - b);
+    return {
+      ...face,
+      low: tones[Math.floor(tones.length * 0.04)],
+      high: tones[Math.floor(tones.length * 0.96)],
+    };
+  });
   c.save();
   c.font = 'bold ' + pitch * 0.9 + 'px Consolas';
   c.textBaseline = 'top';
@@ -109,9 +156,35 @@ function portrait(
       const sx = Math.floor((x + width * 0.5 - ox) / scale),
         sy = Math.floor((y + pitch / 2 - oy) / scale),
         j = sy * 320 + sx;
-      if (sx >= 0 && sx < 320 && sy >= 0 && sy < 180 && f.maskData[j] > 56 + R() * 68 && cut(x, y)) {
+      // The foreground mask can omit a dimly lit face. Recover its interior
+      // and blend local exposure into the original lighting at the edges.
+      let strength = 0,
+        region;
+      if (regions)
+        for (const r of regions) {
+          const distance = Math.hypot((sx - r.x) / r.w, (sy - r.y + 0.08 * r.h) / r.h);
+          const weight = clamp((0.77 - distance) * 3.5);
+          if (weight > strength) {
+            strength = weight;
+            region = r;
+          }
+        }
+      const visible =
+        strength > 0.55 ||
+        (f.maskData[j] > 56 + R() * 68 &&
+          (!regions ||
+            regions.some(
+              (r) => sy < r.y
+                ? Math.hypot((sx - r.x) / r.w, (sy - r.y) / r.h) < 0.84
+                : Math.abs(sx - r.x) < r.w + (sy - r.y) * 1.7,
+            )));
+      if (sx >= 0 && sx < 320 && sy >= 0 && sy < 180 && visible && cut(x, y)) {
         const lum = (f.lum[j] * 2 + (f.lum[j - 1] ?? 0) + (f.lum[j + 1] ?? 0)) * 0.25;
-        const v = clamp((lum - min) / (max - min + 1)) ** 0.84 + (R() - 0.5) * 0.12;
+        let tone = clamp((lum - min) / (max - min + 1));
+        if (region)
+          tone +=
+            0.78 * strength * (clamp((lum - region.low) / Math.max(24, region.high - region.low)) - tone);
+        const v = tone ** 0.84 + (R() - 0.5) * 0.12;
         let k = v < 0.15 ? 0 : v < 0.3 ? 1 : v < 0.4 ? 2 : v < 0.52 ? 3 : v < 0.68 ? 4 : v < 0.84 ? 5 : 6;
         if (R() < 0.021) k = 3;
         box(c, colors[k], x, y, width + 0.35, pitch + 0.3);
@@ -208,18 +281,26 @@ function castType(c, f, R, v) {
       '#956d21',
       '#241600',
     ];
-    portrait(c, f, R, {
-      cx: 799,
-      cy: 636,
-      size: 270,
-      pitch: 7,
-      left: 422,
-      right: 1170,
-      top: 336,
-      end: 906,
-      colors: dark,
-      cut: (x, y) => Math.abs(x - 800) < 160 + Math.max(0, y - 653) * 0.81,
-    });
+    const group = groupFrame(f.faces, Math.min(397, dir.length * 16));
+    portrait(
+      c,
+      f,
+      R,
+      group
+        ? { ...group, colors: dark }
+        : {
+            cx: 799,
+            cy: 636,
+            size: 270,
+            pitch: 7,
+            left: 422,
+            right: 1170,
+            top: 336,
+            end: 906,
+            colors: dark,
+            cut: (x, y) => Math.abs(x - 800) < 160 + Math.max(0, y - 653) * 0.81,
+          },
+    );
     type(c, year, 57, 752, 236, 85, 830, -10, ink);
     type(
       c,
@@ -462,7 +543,12 @@ export async function portraitPlate(entry, art) {
     year: film.year || '',
     cast: film.cast || '',
   };
-  if (v < 4 && data.maskData[Math.floor(f.faces[0].y) * 320 + Math.floor(f.faces[0].x)] < 80) return null;
+  if (
+    v < 4 &&
+    !(v === 2 && groupFrame(f.faces, 0)) &&
+    data.maskData[Math.floor(f.faces[0].y) * 320 + Math.floor(f.faces[0].x)] < 80
+  )
+    return null;
   const c = ctx();
   if (v < 4) castType(c, f, rng(entry.seed), v);
   else splice(c, f, rng(entry.seed), v - 4);
