@@ -135,18 +135,17 @@ function street(p) {
   return ink;
 }
 
-// Variable-size tiles resolve into a continuous photograph around the focal point.
+// Variable-size printed tiles resolve into screened ink around the focal point.
 function mosaic(p) {
   const { c, w, h, title, film, art, rand, unit, primary, second, contrast, paper, black } = p;
   const bg = contrast(primary) === paper ? primary : second;
   const ink = field(p, bg);
-  const raw = surface(w, h);
-  cover(raw, art, 0, 0, w, h);
   const size = Math.ceil(unit / 15);
   const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
   const tiny = surface(cols * 4, rows * 4, true);
-  tiny.drawImage(raw.canvas, 0, 0, cols * 4, rows * 4);
+  cover(tiny, art, 0, 0, cols * 4, rows * 4);
   const pixels = tiny.getImageData(0, 0, cols * 4, rows * 4).data;
+  const printed = screen(art, w, h, black, paper, unit / 145, .08);
   const letters = Array.from(title.toUpperCase().replace(/\s/g, '') || '×');
   c.textAlign = 'center';
   function tile(x, y, s, depth) {
@@ -161,7 +160,7 @@ function mosaic(p) {
     const k = (Math.floor(y * 4 / size) * cols * 4 + Math.floor(x * 4 / size)) * 4;
     const tone = (pixels[k] + 2 * pixels[k + 1] + pixels[k + 2]) / 1020;
     if (r < .24 + .26 * rand()) {
-      c.drawImage(raw.canvas, x,y,s,s,x,y,s+.6,s+.6);
+      c.drawImage(printed, x,y,s,s,x,y,s+.6,s+.6);
     } else {
       const shade = 'rgb(' + pixels[k] + ' ' + pixels[k+1] + ' ' + pixels[k+2] + ')';
       block(c, shade, x, y, s+.6, s+.6);
